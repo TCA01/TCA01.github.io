@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy - PureStep: Ad-Free Pedometer</title>
+  <style>
+    :root {
+      --bg: #0B1120;
+      --card-bg: #111827;
+      --border: #1F2937;
+      --emerald: #10B981;
+      --emerald-light: #6EE7B7;
+      --text: #E5E7EB;
+      --muted: #9CA3AF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(11, 17, 32, 0.85);
+    }
+    header a {
+      color: var(--emerald);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    main {
+      max-width: 800px;
+      margin: 2rem auto 4rem auto;
+      padding: 2.5rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    h1 { font-size: 2rem; color: #fff; margin-bottom: 0.5rem; }
+    .date {
+      color: var(--emerald);
+      font-family: monospace;
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+      display: block;
+    }
+    h2 {
+      font-size: 1.25rem;
+      color: var(--emerald-light);
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.3rem;
+    }
+    p, ul { margin-bottom: 1rem; color: var(--text); }
+    ul { padding-left: 1.5rem; }
+    li { margin-bottom: 0.5rem; }
+    a { color: var(--emerald-light); }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/">&larr; Back to TCA01 Developer Portal</a>
+    <div><a href="/privacy.html" style="color: var(--muted); font-size: 0.9rem;">All Policies</a></div>
+  </header>
+
+  <main>
+    <h1>Privacy Policy</h1>
+    <span class="date">Application: PureStep: Ad-Free Pedometer (com.cleanstep.pedometer) &bull; Last updated: November 2026</span>
+
+    <h2>1. Overview &amp; Zero Data Collection</h2>
+    <p><strong>PureStep: Ad-Free Pedometer</strong> ("the App"), developed by TCA01, is a 100% offline, ad-free step counter. We do <strong>NOT</strong> collect, transmit, sell, or share any personal or health data with any developer server, analytics provider, advertising network, or third party.</p>
+
+    <h2>2. Data Stored Locally on Your Device</h2>
+    <p>All walking metrics and optional physical profile settings remain strictly on your device in local SQLite/SharedPreferences storage:</p>
+    <ul>
+      <li>Daily and hourly step counts, estimated distance, calories, and active walking time.</li>
+      <li>Optional daily step goal, height, weight, gender selection, and sensor sensitivity (entered by you solely to improve local stride and calorie estimation).</li>
+      <li><strong>Optional Local Backup:</strong> The App writes a local JSON backup snapshot in <code>Download/PureStep/purestep_history.json</code> and supports Android Auto Backup / manual export &amp; restore via Android's Storage Access Framework so you can restore your walking history after reinstalling or changing devices.</li>
+    </ul>
+
+    <h2>3. Permissions Used</h2>
+    <p>The App requests only the minimum Android permissions needed for offline step counting and declares <strong>no internet, no location (GPS), and no advertising ID permissions</strong>:</p>
+    <ul>
+      <li><strong>ACTIVITY_RECOGNITION:</strong> Used strictly on-device to read hardware step sensors and accelerometer movement.</li>
+      <li><strong>FOREGROUND_SERVICE &amp; FOREGROUND_SERVICE_HEALTH:</strong> Keeps step counting reliable when the screen is off until you explicitly exit the App.</li>
+      <li><strong>POST_NOTIFICATIONS:</strong> Displays your live step progress in the persistent foreground notification.</li>
+      <li><strong>RECEIVE_BOOT_COMPLETED:</strong> Restores step tracking automatically after a device reboot when enabled.</li>
+    </ul>
+
+    <h2>4. Third-Party Services &amp; Advertisements</h2>
+    <p>The App contains <strong>no advertisements</strong>, no tracking SDKs, no third-party analytics, and no network connectivity.</p>
+
+    <h2>5. Children's Privacy</h2>
+    <p>Because the App operates completely offline and collects zero personal information from any user, no data is collected from children under 13 (or applicable age of digital consent).</p>
+
+    <h2>6. Changes to This Policy</h2>
+    <p>Any future updates to this Privacy Policy will be posted directly at this URL with an updated revision date.</p>
+
+    <h2>7. Contact Us</h2>
+    <p>If you have any questions regarding this Privacy Policy or PureStep: Ad-Free Pedometer, please reach out via our official GitHub portal: <a href="https://github.com/TCA01" target="_blank" rel="noopener">https://github.com/TCA01</a>.</p>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 TCA01. All rights reserved.</p>
+  </footer>
+</body>
+</html>
