@@ -1,0 +1,3364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CodeDrop v2.0 : Fast E2EE QR File Transfer</title>
+    <meta name="description" content="CodeDrop v2.0: Fast, end-to-end encrypted P2P & NAT-bypass file transfer across Android, iOS, Tablet, and PC using QR codes and 6-digit PINs.">
+    <script src="./vendor/qrcode.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #070b14;
+            --bg-secondary: #101726;
+            --card-bg: rgba(17, 25, 42, 0.88);
+            --surface-soft: rgba(255, 255, 255, 0.04);
+            --card-border: rgba(255, 255, 255, 0.09);
+            --card-border-hover: rgba(0, 242, 254, 0.42);
+            --accent-cyan: #00f2fe;
+            --accent-blue: #4facfe;
+            --accent-purple: #8b5cf6;
+            --accent-pink: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --radius-xl: 26px;
+            --radius-lg: 18px;
+            --radius-md: 14px;
+            --radius-sm: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            overflow-x: hidden;
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+        }
+
+        body {
+            background-image:
+                radial-gradient(circle at 12% 8%, rgba(139, 92, 246, 0.22) 0%, transparent 42%),
+                radial-gradient(circle at 88% 85%, rgba(0, 242, 254, 0.16) 0%, transparent 46%),
+                radial-gradient(circle at 50% 40%, rgba(15, 23, 42, 0.7) 0%, transparent 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: clamp(12px, 3vw, 24px);
+            padding-bottom: 84px;
+        }
+
+        .app-header {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px 0 14px 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 22px rgba(0, 242, 254, 0.28);
+            flex-shrink: 0;
+        }
+
+        .brand-icon svg {
+            width: 20px;
+            height: 20px;
+            stroke: #fff;
+            fill: none;
+            stroke-width: 2.2;
+        }
+
+        .brand-text-wrapper {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: nowrap;
+            min-width: 0;
+        }
+
+        .brand-title {
+            font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+            font-weight: 800;
+            background: linear-gradient(90deg, #ffffff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.4px;
+            white-space: nowrap;
+        }
+
+        .version-badge {
+            background: rgba(0, 242, 254, 0.12);
+            border: 1px solid rgba(0, 242, 254, 0.35);
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-size: 0.68rem;
+            color: var(--accent-cyan);
+            font-weight: 700;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .brand-subtitle {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .lang-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 6px 9px;
+            border-radius: 10px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .lang-btn:hover {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .device-badge {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            padding: 6px 9px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            color: #6ee7b7;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 440px) {
+            .brand-icon { width: 34px; height: 34px; border-radius: 10px; }
+            .brand-icon svg { width: 17px; height: 17px; }
+            .brand-subtitle { display: none; }
+            .device-badge { padding: 5px 8px; font-size: 0.68rem; }
+            .lang-btn { padding: 5px 8px; font-size: 0.68rem; }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .inapp-banner {
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            color: #fde68a;
+        }
+
+        .tab-group {
+            display: flex;
+            background: var(--bg-secondary);
+            padding: 5px;
+            border-radius: 18px;
+            border: 1px solid var(--card-border);
+            width: 100%;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            font-weight: 700;
+            font-size: clamp(0.9rem, 2vw, 0.98rem);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, rgba(79, 172, 254, 0.24), rgba(139, 92, 246, 0.24));
+            color: #fff;
+            border-color: rgba(0, 242, 254, 0.42);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-xl);
+            padding: clamp(18px, 4vw, 28px);
+            box-shadow: 0 14px 44px rgba(0, 0, 0, 0.48);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            width: 100%;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .card-title {
+            font-size: clamp(1.06rem, 2.2vw, 1.2rem);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+
+        .mode-toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--surface-soft);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-md);
+            padding: 11px 14px;
+        }
+
+        .mode-toggle-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            text-align: left;
+        }
+
+        .mode-toggle-title {
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .mode-toggle-desc {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+        }
+
+        .mode-pills {
+            display: flex;
+            background: rgba(7, 11, 20, 0.75);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 3px;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        .mode-pill {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-pill.active {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            color: #fff;
+        }
+
+        .file-dropzone {
+            border: 2px dashed rgba(0, 242, 254, 0.35);
+            background: rgba(16, 23, 38, 0.68);
+            border-radius: var(--radius-lg);
+            padding: clamp(24px, 4vw, 36px) 18px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .file-dropzone:hover, .file-dropzone.dragover {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 242, 254, 0.08);
+            transform: translateY(-2px);
+        }
+
+        .drop-icon-wrapper {
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: rgba(0, 242, 254, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .drop-icon-wrapper svg {
+            width: 26px;
+            height: 26px;
+            stroke: var(--accent-cyan);
+            fill: none;
+            stroke-width: 2;
+        }
+
+        .file-summary-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            padding: 0 2px;
+        }
+
+        .text-link-btn {
+            background: none;
+            border: none;
+            color: var(--accent-cyan);
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .file-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            max-height: 250px;
+            overflow-y: auto;
+            width: 100%;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--surface-soft);
+            border: 1px solid var(--card-border);
+            padding: 10px 13px;
+            border-radius: var(--radius-md);
+            gap: 11px;
+            width: 100%;
+            transition: border-color 0.2s;
+        }
+
+        .file-item:hover {
+            border-color: var(--card-border-hover);
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: rgba(139, 92, 246, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .file-thumb {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .file-details {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
+            text-align: left;
+        }
+
+        .file-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #fff;
+        }
+
+        .file-size {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .remove-file-btn {
+            background: none;
+            border: none;
+            color: var(--accent-pink);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .remove-file-btn:hover {
+            background: rgba(244, 63, 94, 0.16);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            color: #fff;
+            font-size: 0.96rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-primary:not(:disabled):active {
+            transform: scale(0.985);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--card-border);
+            color: #e2e8f0;
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--card-border-hover);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            flex-wrap: wrap;
+        }
+
+        .btn-chip {
+            flex: 1;
+            min-width: 110px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            background: rgba(255, 255, 255, 0.05);
+            color: #f8fafc;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-chip:hover {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 242, 254, 0.08);
+        }
+
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff;
+            font-size: 0.84rem;
+            font-weight: 700;
+            padding: 9px 14px;
+            border-radius: 11px;
+            border: none;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+            flex-shrink: 0;
+        }
+
+        .btn-share-file {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            background: rgba(79, 172, 254, 0.16);
+            border: 1px solid rgba(79, 172, 254, 0.35);
+            color: #bfdbfe;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 9px 11px;
+            border-radius: 11px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: left;
+            width: 100%;
+        }
+
+        .input-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(10, 15, 28, 0.9);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius-md);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .text-input:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 16px rgba(0, 242, 254, 0.2);
+        }
+
+        .room-code-box {
+            background: rgba(0, 242, 254, 0.06);
+            border: 1.5px dashed rgba(0, 242, 254, 0.42);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .room-code-digits {
+            font-size: clamp(2rem, 5.5vw, 2.55rem);
+            font-weight: 800;
+            letter-spacing: 8px;
+            color: var(--accent-cyan);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            text-shadow: 0 0 22px rgba(0, 242, 254, 0.35);
+            margin: 4px 0;
+            user-select: all;
+        }
+
+        .qr-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .qr-wrapper {
+            background: #ffffff;
+            padding: 12px;
+            border-radius: 18px;
+            box-shadow: 0 0 28px rgba(0, 242, 254, 0.26);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 184px;
+            min-height: 184px;
+        }
+
+        .qr-wrapper img, .qr-wrapper canvas {
+            display: block;
+            border-radius: 8px;
+        }
+
+        /* Pipeline Stepper */
+        .stepper {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            width: 100%;
+        }
+
+        .step-pill {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 7px 6px;
+            font-size: 0.71rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .step-pill.active {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 242, 254, 0.12);
+            color: var(--accent-cyan);
+        }
+
+        .step-pill.done {
+            border-color: rgba(16, 185, 129, 0.45);
+            background: rgba(16, 185, 129, 0.14);
+            color: #6ee7b7;
+        }
+
+        .step-pill.error {
+            border-color: rgba(244, 63, 94, 0.5);
+            background: rgba(244, 63, 94, 0.15);
+            color: #fda4af;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        .peer-id-badge {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--card-border);
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-size: 0.84rem;
+            color: var(--accent-cyan);
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .transport-badge {
+            background: rgba(139, 92, 246, 0.16);
+            border: 1px solid rgba(139, 92, 246, 0.42);
+            color: #ddd6fe;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .transport-badge.p2p {
+            background: rgba(16, 185, 129, 0.14);
+            border-color: rgba(16, 185, 129, 0.4);
+            color: #6ee7b7;
+        }
+
+        .pulse-indicator {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background-color: var(--accent-cyan);
+            box-shadow: 0 0 10px var(--accent-cyan);
+            animation: pulse 1.5s infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.92); box-shadow: 0 0 0 0 rgba(0, 242, 254, 0.7); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 8px rgba(0, 242, 254, 0); }
+            100% { transform: scale(0.92); box-shadow: 0 0 0 0 rgba(0, 242, 254, 0); }
+        }
+
+        .progress-container {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            width: 100%;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+            border-radius: 6px;
+            transition: width 0.15s ease;
+        }
+
+        .progress-stats {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            flex-wrap: wrap;
+        }
+
+        .diag-details {
+            width: 100%;
+            text-align: left;
+            background: rgba(7, 11, 20, 0.65);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .diag-details summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: #cbd5e1;
+            outline: none;
+        }
+
+        .diag-log {
+            margin-top: 8px;
+            max-height: 130px;
+            overflow-y: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.71rem;
+            line-height: 1.45;
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: #94a3b8;
+        }
+
+        .scanner-box {
+            position: relative;
+            width: 100%;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #000;
+            border: 1px solid var(--accent-cyan);
+        }
+
+        .scanner-video {
+            width: 100%;
+            max-height: 280px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 66px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: min(92vw, 440px);
+            pointer-events: none;
+        }
+
+        .toast {
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(0, 242, 254, 0.45);
+            color: #f8fafc;
+            padding: 11px 16px;
+            border-radius: 14px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+            text-align: center;
+            pointer-events: auto;
+        }
+
+        .toast.error {
+            border-color: rgba(244, 63, 94, 0.65);
+            color: #fecdd3;
+        }
+
+        .toast.success {
+            border-color: rgba(16, 185, 129, 0.65);
+            color: #a7f3d0;
+        }
+
+        .bottom-ad-wrapper {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            height: 52px;
+            background: rgba(7, 11, 20, 0.98);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .ad-slot-box {
+            width: 100%;
+            max-width: 600px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="brand">
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </div>
+            <div class="brand-text-wrapper">
+                <div class="brand-title-row">
+                    <span class="brand-title">CodeDrop</span>
+                    <span class="version-badge">v2.0.0</span>
+                </div>
+                <span class="brand-subtitle" data-i18n="subtitle">E2EE P2P + NAT Bypass · Phone, Tablet &amp; PC</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="lang-btn" id="btn-lang-toggle" onclick="toggleLanguage()">KR / EN</button>
+            <div class="device-badge">
+                <span class="pulse-indicator" style="background-color:#10b981;box-shadow:0 0 8px #10b981;"></span>
+                <span id="p2p-status-indicator" data-i18n="e2eeBadge">AES-256 E2EE</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="inapp-warning" class="inapp-banner hidden">
+            <span id="inapp-warning-text"></span>
+            <button type="button" class="btn-chip" onclick="copyCurrentUrl()" data-i18n="copyCurrentUrl">Copy Link for Chrome / Safari</button>
+        </div>
+
+        <div class="tab-group" id="main-tabs">
+            <button type="button" class="tab-btn active" id="tab-send" onclick="switchTab('send')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                <span data-i18n="tabSend">Send Files</span>
+            </button>
+            <button type="button" class="tab-btn" id="tab-receive" onclick="switchTab('receive')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                <span data-i18n="tabReceive">Receive Files</span>
+            </button>
+        </div>
+
+        <!-- SENDER CARD -->
+        <section id="section-send" class="card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="2.2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                    <span data-i18n="sendTitle">Send Files</span>
+                </h2>
+                <span style="font-size:0.75rem;color:var(--text-muted);" data-i18n="originalQuality">Original Quality</span>
+            </div>
+
+            <!-- Step 1: File Selection -->
+            <div id="send-step-1" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="file-dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+                    <div class="drop-icon-wrapper">
+                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+                    </div>
+                    <div>
+                        <h3 style="font-size:1.02rem;font-weight:700;" data-i18n="dropTitle">Select or Drop Files Here</h3>
+                        <p style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;" data-i18n="dropSub">Photos, 4K Videos, Documents, APKs &amp; Any Format</p>
+                    </div>
+                </div>
+                <input type="file" id="file-input" multiple class="hidden" onchange="handleFileSelect(event)">
+
+                <div id="file-summary-bar" class="file-summary-bar hidden">
+                    <span id="file-summary-text"></span>
+                    <button type="button" class="text-link-btn" onclick="document.getElementById('file-input').click()" data-i18n="addMoreFiles">+ Add Files</button>
+                </div>
+
+                <div id="file-list" class="file-list"></div>
+
+                <div class="mode-toggle-row">
+                    <div class="mode-toggle-text">
+                        <span class="mode-toggle-title" data-i18n="modeTitle">Transfer Mode</span>
+                        <span class="mode-toggle-desc" data-i18n="modeDesc">Auto tries Direct P2P, then switches to Encrypted Relay in 7s on mobile NAT</span>
+                    </div>
+                    <div class="mode-pills">
+                        <button type="button" class="mode-pill active" id="mode-auto-btn" onclick="setTransferMode('auto')" data-i18n="modeAuto">Auto</button>
+                        <button type="button" class="mode-pill" id="mode-relay-btn" onclick="setTransferMode('relay')" data-i18n="modeRelay">Relay</button>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-generate-qr" class="btn-primary" disabled onclick="initializeSenderSession()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span data-i18n="btnGenerate">Generate QR Code &amp; 6-Digit PIN</span>
+                </button>
+            </div>
+
+            <!-- Step 2: Active Session -->
+            <div id="send-step-2" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="stepper" id="sender-stepper">
+                    <div class="step-pill" id="s-step-signal" data-i18n="stepSignal">1. Signaling</div>
+                    <div class="step-pill" id="s-step-connect" data-i18n="stepConnect">2. Connect</div>
+                    <div class="step-pill" id="s-step-transfer" data-i18n="stepTransfer">3. Transfer</div>
+                    <div class="step-pill" id="s-step-verify" data-i18n="stepVerify">4. Verified</div>
+                </div>
+
+                <div class="qr-section">
+                    <div class="room-code-box">
+                        <span style="font-size:0.8rem;color:var(--text-muted);font-weight:600;" data-i18n="pinCaption">6-Digit Transfer Code</span>
+                        <div id="display-short-code" class="room-code-digits">------</div>
+                        <span style="font-size:0.74rem;color:var(--accent-cyan);" data-i18n="pinSub">Scan QR with camera or enter this 6-digit code on the receiver device.</span>
+                    </div>
+
+                    <div class="qr-wrapper" id="qrcode"></div>
+
+                    <div class="btn-row">
+                        <button type="button" class="btn-chip" id="btn-copy-code" onclick="copyShortCode()">
+                            <span data-i18n="copyCode">Copy Code</span>
+                        </button>
+                        <button type="button" class="btn-chip" id="btn-copy-link" onclick="copyShareUrl()">
+                            <span data-i18n="copyLink">Copy Link</span>
+                        </button>
+                        <button type="button" class="btn-chip" id="btn-share-link" onclick="shareSessionLink()">
+                            <span data-i18n="shareLink">Share</span>
+                        </button>
+                    </div>
+
+                    <div class="status-row">
+                        <div class="peer-id-badge">
+                            <span class="pulse-indicator"></span>
+                            <span id="sender-status-text">Connecting...</span>
+                        </div>
+                        <span class="transport-badge hidden" id="sender-transport-badge"></span>
+                    </div>
+                </div>
+
+                <div id="sender-progress-box" class="progress-container hidden">
+                    <div class="progress-bar-bg">
+                        <div id="sender-progress-fill" class="progress-bar-fill"></div>
+                    </div>
+                    <div class="progress-stats">
+                        <span id="sender-transfer-percentage">0%</span>
+                        <span id="sender-transfer-bytes">0 B / 0 B</span>
+                        <span id="sender-transfer-speed">0 KB/s</span>
+                    </div>
+                </div>
+
+                <button type="button" class="btn-primary hidden" id="btn-force-relay-now" onclick="forceSenderRelayNow()" style="background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.5);color:#fde68a;box-shadow:none;">
+                    <span data-i18n="forceRelayNow">Switch to NAT-Bypass Relay Now</span>
+                </button>
+
+                <details class="diag-details">
+                    <summary data-i18n="diagTitle">Connection Diagnostics</summary>
+                    <div class="diag-log" id="sender-diag-log"></div>
+                </details>
+
+                <button type="button" class="btn-primary btn-secondary" onclick="resetSendSession()">
+                    <span data-i18n="sendMore">Send Other Files</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- RECEIVER CARD -->
+        <section id="section-receive" class="card hidden">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                    <span data-i18n="receiveTitle">Receive Files</span>
+                </h2>
+                <span style="font-size:0.75rem;color:var(--text-muted);" data-i18n="shaVerified">SHA-256 Verified</span>
+            </div>
+
+            <div id="receive-scanner-box" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="input-group">
+                    <label class="input-label" for="input-room-code" data-i18n="enterCodeLabel">Enter 6-Digit Transfer Code or Paste Link</label>
+                    <input type="text" inputmode="numeric" id="input-room-code" class="text-input" placeholder="839201" style="text-align:center;font-size:1.55rem;letter-spacing:6px;font-weight:800;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;" onkeydown="if(event.key==='Enter') connectByCodeInput()">
+                    <div class="btn-row">
+                        <button type="button" class="btn-primary" id="btn-connect-code" onclick="connectByCodeInput()" style="flex:2;">
+                            <span data-i18n="btnConnect">Connect &amp; Receive</span>
+                        </button>
+                        <button type="button" class="btn-chip" id="btn-scan-qr" onclick="toggleQrScanner()" style="flex:1;">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+                            <span data-i18n="scanQr">Scan QR</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="qr-camera-box" class="scanner-box hidden">
+                    <video id="qr-video" class="scanner-video" playsinline muted></video>
+                </div>
+
+                <div style="font-size:0.81rem;color:var(--text-muted);line-height:1.55;background:var(--surface-soft);padding:13px 15px;border-radius:14px;border:1px solid var(--card-border);text-align:left;" id="receive-tip-box"></div>
+            </div>
+
+            <div id="receive-status-box" class="hidden" style="display:flex;flex-direction:column;gap:14px;text-align:center;">
+                <div class="stepper" id="receiver-stepper">
+                    <div class="step-pill" id="r-step-signal" data-i18n="stepSignal">1. Signaling</div>
+                    <div class="step-pill" id="r-step-connect" data-i18n="stepConnect">2. Connect</div>
+                    <div class="step-pill" id="r-step-transfer" data-i18n="stepTransfer">3. Transfer</div>
+                    <div class="step-pill" id="r-step-verify" data-i18n="stepVerify">4. Verified</div>
+                </div>
+
+                <div class="status-row">
+                    <div class="peer-id-badge">
+                        <span class="pulse-indicator"></span>
+                        <span id="receiver-status-text">Connecting to sender...</span>
+                    </div>
+                    <span class="transport-badge hidden" id="receiver-transport-badge"></span>
+                </div>
+
+                <div id="receiver-progress-box" class="progress-container hidden">
+                    <div class="progress-bar-bg">
+                        <div id="receiver-progress-fill" class="progress-bar-fill"></div>
+                    </div>
+                    <div class="progress-stats">
+                        <span id="receiver-transfer-percentage">0%</span>
+                        <span id="receiver-transfer-bytes">0 B / 0 B</span>
+                        <span id="receiver-transfer-speed">0 KB/s</span>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-save-all" class="btn-download hidden" onclick="saveAllReceivedFiles()" style="width:100%;padding:12px 16px;">
+                    <span data-i18n="saveAll">Save All Files</span>
+                </button>
+
+                <div id="received-files-container" style="display:flex;flex-direction:column;gap:10px;text-align:left;width:100%;"></div>
+
+                <details class="diag-details">
+                    <summary data-i18n="diagTitle">Connection Diagnostics</summary>
+                    <div class="diag-log" id="receiver-diag-log"></div>
+                </details>
+
+                <button type="button" class="btn-primary btn-secondary" onclick="resetReceiveSession()">
+                    <span data-i18n="receiveAnother">Receive Another File</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <div class="bottom-ad-wrapper" id="bottom-ad-container">
+        <div class="ad-slot-box" id="ad-slot">
+            <span>CodeDrop v2.0 · Direct P2P &amp; Encrypted Relay</span>
+        </div>
+    </div>
+
+    <script id="codedrop-core">
+        // =========================================================================
+        // CodeDrop v2.0 Core Protocol Modules (Zero External Networking Deps)
+        // =========================================================================
+        const OFFICIAL_WEB_URL = 'https://tca01.github.io/codedrop';
+        const MQTT_BROKERS = [
+            'wss://broker.hivemq.com:8884/mqtt',
+            'wss://broker.emqx.io:8084/mqtt',
+            'wss://test.mosquitto.org:8081/mqtt'
+        ];
+        const ICE_SERVERS = [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:stun3.l.google.com:19302' },
+            { urls: 'stun:stun.cloudflare.com:3478' },
+            { urls: 'stun:stun.relay.metered.ca:80' }
+        ];
+
+        const CHUNK_SIZE = 16384; // 16KB fits WebRTC SCTP & MQTT-over-WSS cleanly
+        const RTC_LOW_WATER = 65536;
+        const RTC_HIGH_WATER = 262144;
+        const RELAY_WINDOW = 4;
+        const P2P_FALLBACK_TIMEOUT_MS = 7000;
+        const BROKER_PROBE_TIMEOUT_MS = 3500;
+        const PROTOCOL_VERSION = 2;
+
+        const textEncoder = new TextEncoder();
+        const textDecoder = new TextDecoder();
+
+        function randomHex(bytesLen) {
+            const arr = new Uint8Array(bytesLen);
+            globalThis.crypto.getRandomValues(arr);
+            return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function bytesToBase64(bytes) {
+            let binary = '';
+            const chunk = 0x2000;
+            for (let i = 0; i < bytes.length; i += chunk) {
+                const sub = bytes.subarray(i, Math.min(i + chunk, bytes.length));
+                binary += String.fromCharCode.apply(null, sub);
+            }
+            return btoa(binary);
+        }
+
+        function base64ToBytes(b64) {
+            const bin = atob(b64);
+            const out = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out;
+        }
+
+        function concatBytes(parts) {
+            let total = 0;
+            for (const p of parts) total += p.byteLength;
+            const out = new Uint8Array(total);
+            let offset = 0;
+            for (const p of parts) {
+                out.set(p, offset);
+                offset += p.byteLength;
+            }
+            return out;
+        }
+
+        function encodeChunkFrame(magic0, magic1, fileIndex, chunkIndex, payload) {
+            const out = new Uint8Array(8 + payload.byteLength);
+            out[0] = magic0;
+            out[1] = magic1;
+            out[2] = (fileIndex >>> 8) & 0xff;
+            out[3] = fileIndex & 0xff;
+            out[4] = (chunkIndex >>> 24) & 0xff;
+            out[5] = (chunkIndex >>> 16) & 0xff;
+            out[6] = (chunkIndex >>> 8) & 0xff;
+            out[7] = chunkIndex & 0xff;
+            out.set(payload, 8);
+            return out;
+        }
+
+        function decodeChunkFrame(bytes) {
+            if (!bytes || bytes.byteLength < 8) return null;
+            const fileIndex = (bytes[2] << 8) | bytes[3];
+            const chunkIndex = ((bytes[4] << 24) | (bytes[5] << 16) | (bytes[6] << 8) | bytes[7]) >>> 0;
+            return {
+                magic0: bytes[0],
+                magic1: bytes[1],
+                fileIndex,
+                chunkIndex,
+                payload: bytes.subarray(8)
+            };
+        }
+
+        function extractRoomInfo(text) {
+            if (!text || typeof text !== 'string') return { code: '', brokerIndex: 0, mode: '' };
+            const trimmed = text.trim();
+            let code = '';
+            let brokerIndex = 0;
+            let mode = '';
+
+            try {
+                const normalizedUrl = trimmed.startsWith('qrdrop://')
+                    ? trimmed.replace('qrdrop://', 'https://codedrop.local/')
+                    : trimmed;
+                if (normalizedUrl.includes('://') || normalizedUrl.includes('?')) {
+                    const u = new URL(normalizedUrl, 'https://codedrop.local');
+                    const r = u.searchParams.get('room') || '';
+                    const b = u.searchParams.get('b');
+                    const m = u.searchParams.get('m');
+                    if (b !== null && /^\d+$/.test(b)) {
+                        const idx = parseInt(b, 10);
+                        if (idx >= 0 && idx < MQTT_BROKERS.length) brokerIndex = idx;
+                    }
+                    if (m === 'relay' || m === 'auto') mode = m;
+                    if (r) {
+                        const mCode = r.match(/(\d{6})/);
+                        if (mCode) code = mCode[1];
+                    }
+                }
+            } catch (_) {}
+
+            if (!code) {
+                if (/^\d{6}$/.test(trimmed)) {
+                    code = trimmed;
+                } else {
+                    const prefixMatch = trimmed.match(/(?:qrdrop|codedrop)[-:\/]+(\d{6})/i);
+                    if (prefixMatch) {
+                        code = prefixMatch[1];
+                    } else {
+                        const paramMatch = trimmed.match(/[?&#]room=(?:qrdrop-|codedrop-)?(\d{6})/i);
+                        if (paramMatch) {
+                            code = paramMatch[1];
+                        } else {
+                            const anySix = trimmed.match(/(?:^|\D)(\d{6})(?:\D|$)/);
+                            if (anySix) code = anySix[1];
+                        }
+                    }
+                }
+            }
+
+            if (!mode) {
+                const mMatch = trimmed.match(/[?&#]m=(relay|auto)/i);
+                if (mMatch) mode = mMatch[1].toLowerCase();
+            }
+            if (brokerIndex === 0) {
+                const bMatch = trimmed.match(/[?&#]b=(\d+)/i);
+                if (bMatch) {
+                    const idx = parseInt(bMatch[1], 10);
+                    if (idx >= 0 && idx < MQTT_BROKERS.length) brokerIndex = idx;
+                }
+            }
+
+            return { code, brokerIndex, mode };
+        }
+
+        function extractRoomId(text) {
+            return extractRoomInfo(text).code;
+        }
+
+        // Pure-JS Incremental FIPS 180-4 SHA-256 (Zero OOM on large mobile files)
+        const SHA256_K = new Uint32Array([
+            0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+            0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+            0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+            0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+            0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+            0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+            0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+            0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ]);
+
+        class StreamingSha256 {
+            constructor() {
+                this.state = new Uint32Array([
+                    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+                    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+                ]);
+                this.buf = new Uint8Array(64);
+                this.bufLen = 0;
+                this.totalBytes = 0;
+                this.w = new Uint32Array(64);
+            }
+
+            _compress(block, offset) {
+                const w = this.w;
+                for (let i = 0; i < 16; i++) {
+                    const j = offset + i * 4;
+                    w[i] = ((block[j] << 24) | (block[j + 1] << 16) | (block[j + 2] << 8) | block[j + 3]) >>> 0;
+                }
+                for (let i = 16; i < 64; i++) {
+                    const s0 = ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^ ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^ (w[i - 15] >>> 3);
+                    const s1 = ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^ ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^ (w[i - 2] >>> 10);
+                    w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+                }
+
+                let a = this.state[0], b = this.state[1], c = this.state[2], d = this.state[3];
+                let e = this.state[4], f = this.state[5], g = this.state[6], h = this.state[7];
+
+                for (let i = 0; i < 64; i++) {
+                    const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+                    const ch = (e & f) ^ (~e & g);
+                    const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+                    const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+                    const maj = (a & b) ^ (a & c) ^ (b & c);
+                    const temp2 = (S0 + maj) >>> 0;
+                    h = g; g = f; f = e; e = (d + temp1) >>> 0;
+                    d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+                }
+
+                this.state[0] = (this.state[0] + a) >>> 0;
+                this.state[1] = (this.state[1] + b) >>> 0;
+                this.state[2] = (this.state[2] + c) >>> 0;
+                this.state[3] = (this.state[3] + d) >>> 0;
+                this.state[4] = (this.state[4] + e) >>> 0;
+                this.state[5] = (this.state[5] + f) >>> 0;
+                this.state[6] = (this.state[6] + g) >>> 0;
+                this.state[7] = (this.state[7] + h) >>> 0;
+            }
+
+            update(chunk) {
+                const data = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
+                const len = data.length;
+                if (!len) return this;
+                this.totalBytes += len;
+
+                let pos = 0;
+                if (this.bufLen > 0) {
+                    const take = Math.min(64 - this.bufLen, len);
+                    this.buf.set(data.subarray(0, take), this.bufLen);
+                    this.bufLen += take;
+                    pos += take;
+                    if (this.bufLen === 64) {
+                        this._compress(this.buf, 0);
+                        this.bufLen = 0;
+                    }
+                }
+
+                while (pos + 64 <= len) {
+                    this._compress(data, pos);
+                    pos += 64;
+                }
+
+                if (pos < len) {
+                    const rem = len - pos;
+                    this.buf.set(data.subarray(pos), 0);
+                    this.bufLen = rem;
+                }
+                return this;
+            }
+
+            hex() {
+                const bitLen = this.totalBytes * 8;
+                const padBuf = new Uint8Array(this.bufLen < 56 ? 64 : 128);
+                padBuf.set(this.buf.subarray(0, this.bufLen), 0);
+                padBuf[this.bufLen] = 0x80;
+                const view = new DataView(padBuf.buffer);
+                const hi = Math.floor(bitLen / 0x100000000);
+                const lo = bitLen >>> 0;
+                view.setUint32(padBuf.length - 8, hi, false);
+                view.setUint32(padBuf.length - 4, lo, false);
+
+                for (let off = 0; off < padBuf.length; off += 64) {
+                    this._compress(padBuf, off);
+                }
+
+                let out = '';
+                for (let i = 0; i < 8; i++) {
+                    out += this.state[i].toString(16).padStart(8, '0');
+                }
+                return out;
+            }
+        }
+
+        // Ephemeral ECDH P-256 + HKDF-SHA256 + AES-256-GCM E2EE
+        class E2EECrypto {
+            constructor() {
+                this.supported = !!(globalThis.crypto && globalThis.crypto.subtle);
+                this.keyPair = null;
+                this.aesKey = null;
+            }
+
+            async generateKeyPair() {
+                if (!this.supported) return null;
+                this.keyPair = await globalThis.crypto.subtle.generateKey(
+                    { name: 'ECDH', namedCurve: 'P-256' },
+                    true,
+                    ['deriveBits']
+                );
+                const raw = await globalThis.crypto.subtle.exportKey('raw', this.keyPair.publicKey);
+                return bytesToBase64(new Uint8Array(raw));
+            }
+
+            async deriveSharedKey(peerPublicKeyB64, saltStr) {
+                if (!this.supported || !this.keyPair || !peerPublicKeyB64) {
+                    this.aesKey = null;
+                    return false;
+                }
+                const peerRaw = base64ToBytes(peerPublicKeyB64);
+                const peerPub = await globalThis.crypto.subtle.importKey(
+                    'raw',
+                    peerRaw,
+                    { name: 'ECDH', namedCurve: 'P-256' },
+                    false,
+                    []
+                );
+                const sharedBits = await globalThis.crypto.subtle.deriveBits(
+                    { name: 'ECDH', public: peerPub },
+                    this.keyPair.privateKey,
+                    256
+                );
+                const hkdfKey = await globalThis.crypto.subtle.importKey(
+                    'raw',
+                    sharedBits,
+                    'HKDF',
+                    false,
+                    ['deriveKey']
+                );
+                this.aesKey = await globalThis.crypto.subtle.deriveKey(
+                    {
+                        name: 'HKDF',
+                        hash: 'SHA-256',
+                        salt: textEncoder.encode(saltStr),
+                        info: textEncoder.encode('codedrop-v2-e2ee')
+                    },
+                    hkdfKey,
+                    { name: 'AES-GCM', length: 256 },
+                    false,
+                    ['encrypt', 'decrypt']
+                );
+                return true;
+            }
+
+            async encryptFrame(plainBytes) {
+                if (!this.aesKey) throw new Error('E2EE key not initialized');
+                const iv = new Uint8Array(12);
+                globalThis.crypto.getRandomValues(iv);
+                const cipherBuf = await globalThis.crypto.subtle.encrypt(
+                    { name: 'AES-GCM', iv },
+                    this.aesKey,
+                    plainBytes
+                );
+                const cipherBytes = new Uint8Array(cipherBuf);
+                const out = new Uint8Array(12 + cipherBytes.length);
+                out.set(iv, 0);
+                out.set(cipherBytes, 12);
+                return out;
+            }
+
+            async decryptFrame(frameBytes) {
+                if (!this.aesKey) throw new Error('E2EE key not initialized');
+                if (!frameBytes || frameBytes.byteLength < 28) throw new Error('Invalid E2EE frame');
+                const iv = frameBytes.subarray(0, 12);
+                const cipher = frameBytes.subarray(12);
+                const plainBuf = await globalThis.crypto.subtle.decrypt(
+                    { name: 'AES-GCM', iv },
+                    this.aesKey,
+                    cipher
+                );
+                return new Uint8Array(plainBuf);
+            }
+        }
+
+        // Zero-dependency MQTT 3.1.1 over WSS Client
+        class MqttWssClient {
+            constructor(url, clientId) {
+                this.url = url;
+                this.clientId = clientId;
+                this.ws = null;
+                this.recvBuf = new Uint8Array(0);
+                this.nextPacketId = 1;
+                this.pendingPubacks = new Map();
+                this.pendingSubacks = new Map();
+                this.subscriptions = new Map();
+                this.keepAliveTimer = null;
+                this.intentionalClose = false;
+                this.connected = false;
+                this.onMessage = null;
+                this.onDisconnect = null;
+                this.onReconnect = null;
+            }
+
+            static encodeRemainingLength(len) {
+                const out = [];
+                do {
+                    let b = len % 128;
+                    len = Math.floor(len / 128);
+                    if (len > 0) b |= 128;
+                    out.push(b);
+                } while (len > 0);
+                return new Uint8Array(out);
+            }
+
+            static encodeUtf8Field(str) {
+                const b = textEncoder.encode(str);
+                const out = new Uint8Array(2 + b.length);
+                out[0] = (b.length >>> 8) & 0xff;
+                out[1] = b.length & 0xff;
+                out.set(b, 2);
+                return out;
+            }
+
+            _allocPacketId() {
+                this.nextPacketId = (this.nextPacketId % 65535) + 1;
+                return this.nextPacketId;
+            }
+
+            _buildConnectPacket() {
+                const vh = concatBytes([
+                    MqttWssClient.encodeUtf8Field('MQTT'),
+                    new Uint8Array([4, 2, 0, 30]) // v3.1.1, CleanSession=1, KeepAlive=30s
+                ]);
+                const pl = MqttWssClient.encodeUtf8Field(this.clientId);
+                const body = concatBytes([vh, pl]);
+                return concatBytes([new Uint8Array([0x10]), MqttWssClient.encodeRemainingLength(body.length), body]);
+            }
+
+            _buildSubscribePacket(pid, topic, qos) {
+                const body = concatBytes([
+                    new Uint8Array([(pid >>> 8) & 0xff, pid & 0xff]),
+                    MqttWssClient.encodeUtf8Field(topic),
+                    new Uint8Array([qos & 3])
+                ]);
+                return concatBytes([new Uint8Array([0x82]), MqttWssClient.encodeRemainingLength(body.length), body]);
+            }
+
+            _buildPublishPacket(topic, payloadBytes, qos, pid) {
+                const flags = qos === 1 ? 0x32 : 0x30;
+                const topicPart = MqttWssClient.encodeUtf8Field(topic);
+                const body = qos === 1
+                    ? concatBytes([topicPart, new Uint8Array([(pid >>> 8) & 0xff, pid & 0xff]), payloadBytes])
+                    : concatBytes([topicPart, payloadBytes]);
+                return concatBytes([new Uint8Array([flags]), MqttWssClient.encodeRemainingLength(body.length), body]);
+            }
+
+            connect(timeoutMs = 5000) {
+                this.intentionalClose = false;
+                return new Promise((resolve, reject) => {
+                    let settled = false;
+                    const timer = setTimeout(() => {
+                        if (!settled) {
+                            settled = true;
+                            try { this.ws && this.ws.close(); } catch (_) {}
+                            reject(new Error('MQTT connect timeout'));
+                        }
+                    }, timeoutMs);
+
+                    const ws = new WebSocket(this.url, ['mqtt']);
+                    ws.binaryType = 'arraybuffer';
+                    this.ws = ws;
+                    this.recvBuf = new Uint8Array(0);
+
+                    ws.onopen = () => {
+                        ws.send(this._buildConnectPacket());
+                    };
+
+                    ws.onmessage = (evt) => {
+                        const chunk = new Uint8Array(evt.data);
+                        this._pushBytes(chunk, (type, flags, body) => {
+                            if (type === 2 && !settled) {
+                                const rc = body[1];
+                                clearTimeout(timer);
+                                if (rc === 0) {
+                                    settled = true;
+                                    this.connected = true;
+                                    this._startKeepAlive();
+                                    resolve();
+                                } else {
+                                    settled = true;
+                                    reject(new Error('MQTT CONNACK rc=' + rc));
+                                }
+                                return;
+                            }
+                            this._handlePacket(type, flags, body);
+                        });
+                    };
+
+                    ws.onerror = () => {
+                        if (!settled) {
+                            settled = true;
+                            clearTimeout(timer);
+                            reject(new Error('WebSocket error'));
+                        }
+                    };
+
+                    ws.onclose = () => {
+                        this.connected = false;
+                        this._stopKeepAlive();
+                        for (const [, pending] of this.pendingPubacks) {
+                            clearTimeout(pending.timer);
+                            pending.reject(new Error('MQTT disconnected'));
+                        }
+                        this.pendingPubacks.clear();
+                        if (!settled) {
+                            settled = true;
+                            clearTimeout(timer);
+                            reject(new Error('MQTT closed before CONNACK'));
+                        } else if (!this.intentionalClose && this.onDisconnect) {
+                            this.onDisconnect();
+                        }
+                    };
+                });
+            }
+
+            _pushBytes(chunk, onPacket) {
+                this.recvBuf = this.recvBuf.length ? concatBytes([this.recvBuf, chunk]) : chunk;
+                while (this.recvBuf.length >= 2) {
+                    let multiplier = 1;
+                    let value = 0;
+                    let idx = 1;
+                    let b = 0;
+                    do {
+                        if (idx >= this.recvBuf.length) return;
+                        b = this.recvBuf[idx++];
+                        value += (b & 127) * multiplier;
+                        multiplier *= 128;
+                    } while ((b & 128) !== 0);
+
+                    if (this.recvBuf.length < idx + value) return;
+                    const hdr = this.recvBuf[0];
+                    const body = this.recvBuf.subarray(idx, idx + value);
+                    this.recvBuf = this.recvBuf.subarray(idx + value);
+                    onPacket(hdr >>> 4, hdr & 0x0f, body);
+                }
+            }
+
+            _handlePacket(type, flags, body) {
+                if (type === 3) {
+                    const qos = (flags >>> 1) & 3;
+                    const topicLen = (body[0] << 8) | body[1];
+                    const topic = textDecoder.decode(body.subarray(2, 2 + topicLen));
+                    let offset = 2 + topicLen;
+                    if (qos > 0) {
+                        const pid = (body[offset] << 8) | body[offset + 1];
+                        offset += 2;
+                        if (qos === 1 && this.ws && this.ws.readyState === 1) {
+                            this.ws.send(new Uint8Array([0x40, 2, (pid >>> 8) & 0xff, pid & 0xff]));
+                        }
+                    }
+                    const payload = body.subarray(offset);
+                    if (this.onMessage) this.onMessage(topic, payload);
+                } else if (type === 4) {
+                    const pid = (body[0] << 8) | body[1];
+                    const p = this.pendingPubacks.get(pid);
+                    if (p) {
+                        clearTimeout(p.timer);
+                        this.pendingPubacks.delete(pid);
+                        p.resolve();
+                    }
+                } else if (type === 9) {
+                    const pid = (body[0] << 8) | body[1];
+                    const p = this.pendingSubacks.get(pid);
+                    if (p) {
+                        clearTimeout(p.timer);
+                        this.pendingSubacks.delete(pid);
+                        p.resolve();
+                    }
+                }
+            }
+
+            _startKeepAlive() {
+                this._stopKeepAlive();
+                this.keepAliveTimer = setInterval(() => {
+                    if (this.ws && this.ws.readyState === 1) {
+                        this.ws.send(new Uint8Array([0xc0, 0x00]));
+                    }
+                }, 20000);
+            }
+
+            _stopKeepAlive() {
+                if (this.keepAliveTimer) {
+                    clearInterval(this.keepAliveTimer);
+                    this.keepAliveTimer = null;
+                }
+            }
+
+            subscribe(topic, qos = 1) {
+                this.subscriptions.set(topic, qos);
+                if (!this.ws || this.ws.readyState !== 1) return Promise.reject(new Error('MQTT not open'));
+                const pid = this._allocPacketId();
+                return new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => {
+                        this.pendingSubacks.delete(pid);
+                        reject(new Error('SUBACK timeout'));
+                    }, 5000);
+                    this.pendingSubacks.set(pid, { resolve, reject, timer });
+                    this.ws.send(this._buildSubscribePacket(pid, topic, qos));
+                });
+            }
+
+            publish(topic, payload, qos = 1) {
+                if (!this.ws || this.ws.readyState !== 1) return Promise.reject(new Error('MQTT not open'));
+                const bytes = typeof payload === 'string' ? textEncoder.encode(payload) : (payload instanceof Uint8Array ? payload : new Uint8Array(payload));
+                if (qos === 0) {
+                    this.ws.send(this._buildPublishPacket(topic, bytes, 0, 0));
+                    return Promise.resolve();
+                }
+                const pid = this._allocPacketId();
+                return new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => {
+                        this.pendingPubacks.delete(pid);
+                        reject(new Error('PUBACK timeout'));
+                    }, 8000);
+                    this.pendingPubacks.set(pid, { resolve, reject, timer });
+                    this.ws.send(this._buildPublishPacket(topic, bytes, 1, pid));
+                });
+            }
+
+            async reconnect() {
+                if (this.intentionalClose || this.connected) return;
+                await this.connect(5000);
+                for (const [topic, qos] of this.subscriptions) {
+                    await this.subscribe(topic, qos);
+                }
+                if (this.onReconnect) this.onReconnect();
+            }
+
+            close() {
+                this.intentionalClose = true;
+                this.connected = false;
+                this._stopKeepAlive();
+                for (const [, p] of this.pendingPubacks) { clearTimeout(p.timer); }
+                for (const [, p] of this.pendingSubacks) { clearTimeout(p.timer); }
+                this.pendingPubacks.clear();
+                this.pendingSubacks.clear();
+                if (this.ws) {
+                    try { this.ws.close(); } catch (_) {}
+                    this.ws = null;
+                }
+            }
+        }
+    </script>
+
+    <script>
+        // =========================================================================
+        // Localization (KR / EN)
+        // =========================================================================
+        const I18N = {
+            en: {
+                subtitle: 'E2EE P2P + NAT Bypass · Phone, Tablet & PC',
+                e2eeBadge: 'AES-256 E2EE',
+                tabSend: 'Send Files',
+                tabReceive: 'Receive Files',
+                sendTitle: 'Send Files',
+                receiveTitle: 'Receive Files',
+                originalQuality: 'Original Quality',
+                shaVerified: 'SHA-256 Verified',
+                dropTitle: 'Select or Drop Files Here',
+                dropSub: 'Photos, 4K Videos, Documents, APKs & Any Format',
+                addMoreFiles: '+ Add Files',
+                modeTitle: 'Transfer Mode',
+                modeDesc: 'Auto tries Direct P2P, then switches to Encrypted Relay in 7s on mobile NAT',
+                modeAuto: 'Auto',
+                modeRelay: 'Relay',
+                btnGenerate: 'Generate QR Code & 6-Digit PIN',
+                stepSignal: '1. Signaling',
+                stepConnect: '2. Connect',
+                stepTransfer: '3. Transfer',
+                stepVerify: '4. Verified',
+                pinCaption: '6-Digit Transfer Code',
+                pinSub: 'Scan QR with camera or enter this 6-digit code on the receiver device.',
+                copyCode: 'Copy Code',
+                copyLink: 'Copy Link',
+                shareLink: 'Share',
+                forceRelayNow: 'Switch to NAT-Bypass Relay Now',
+                diagTitle: 'Connection Diagnostics',
+                sendMore: 'Send Other Files',
+                enterCodeLabel: 'Enter 6-Digit Transfer Code or Paste Link',
+                btnConnect: 'Connect & Receive',
+                scanQr: 'Scan QR',
+                saveAll: 'Save All Files',
+                receiveAnother: 'Receive Another File',
+                copyCurrentUrl: 'Copy Link for Chrome / Safari',
+                inappWarn: 'In-app browsers (KakaoTalk, Instagram, etc.) often block downloads. Tap the menu to open in Chrome/Safari or copy the link below.',
+                receiveTip: '<strong>Quick Tips:</strong><br>• Point your phone camera at the sender\'s QR code to open directly.<br>• Even across different mobile carriers (5G/LTE) or Wi-Fi, CodeDrop automatically switches to an end-to-end encrypted NAT-bypass relay if direct P2P is blocked.',
+                filesSelectedSummary: '{count} file(s) · {size}',
+                connectingBroker: 'Connecting to signaling server...',
+                waitingReceiver: 'Waiting for receiver to scan or enter PIN...',
+                receiverJoined: 'Receiver joined! Establishing encrypted tunnel...',
+                connectingP2P: 'Trying Direct P2P connection...',
+                switchingRelay: 'Mobile NAT detected — switching to Encrypted Relay...',
+                transferring: 'Transferring encrypted files...',
+                verifying: 'Verifying SHA-256 checksums...',
+                allSent: 'All files sent & verified (100%)!',
+                allReceived: '100% SHA-256 Verified! Ready to save.',
+                connectingSender: 'Searching for sender session...',
+                waitingMeta: 'Encrypted tunnel ready! Waiting for file list...',
+                invalidCode: 'Please enter a valid 6-digit code or link.',
+                copiedCode: '6-digit code copied!',
+                copiedLink: 'Transfer link copied!',
+                shareTitle: 'CodeDrop File Transfer',
+                shareText: 'Receive files on CodeDrop (PIN: {code})',
+                transportP2P: '⚡ Direct P2P',
+                transportRelay: '🛡️ Encrypted Relay',
+                downloadBtn: 'Save',
+                shareFileBtn: 'Share',
+                savingPct: 'Saving {pct}%...',
+                savedDownloads: 'Saved to Downloads ✓',
+                savedDocs: 'Saved ✓',
+                scannerUnsupported: 'Camera QR scanning is not supported in this browser. Please use your phone\'s Camera app or enter the 6-digit PIN.',
+                scannerDenied: 'Camera permission denied. Enter the 6-digit PIN instead.',
+                noSenderFound: 'No active sender found for this code. Check that the sender screen is still open.',
+                transferInterrupted: 'Connection lost during transfer. Click "Send Other Files" or have the receiver reconnect.',
+                checksumError: 'SHA-256 integrity check failed for "{name}". File rejected for safety.'
+            },
+            ko: {
+                subtitle: '종단간 암호화 P2P + NAT 우회 · 폰/태블릿/PC',
+                e2eeBadge: 'AES-256 E2EE',
+                tabSend: '파일 보내기',
+                tabReceive: '파일 받기',
+                sendTitle: '파일 보내기',
+                receiveTitle: '파일 받기',
+                originalQuality: '원본 무손실',
+                shaVerified: 'SHA-256 무결성 검증',
+                dropTitle: '여기를 눌러 파일 선택 또는 드롭',
+                dropSub: '사진, 4K 동영상, 문서, APK 등 모든 형식 지원',
+                addMoreFiles: '+ 파일 추가',
+                modeTitle: '전송 방식',
+                modeDesc: '자동 모드는 직접 P2P를 시도 후 모바일 NAT 차단 시 7초 내 암호화 릴레이로 자동 전환됩니다',
+                modeAuto: '자동',
+                modeRelay: '릴레이',
+                btnGenerate: 'QR 코드 및 6자리 번호 생성',
+                stepSignal: '1. 대기열',
+                stepConnect: '2. 연결',
+                stepTransfer: '3. 전송',
+                stepVerify: '4. 검증완료',
+                pinCaption: '상대방에게 알려줄 6자리 번호',
+                pinSub: '카메라로 QR을 비추거나 수신 화면에 6자리 숫자를 입력하세요.',
+                copyCode: '번호 복사',
+                copyLink: '링크 복사',
+                shareLink: '공유',
+                forceRelayNow: '즉시 NAT 우회 암호화 릴레이로 전환',
+                diagTitle: '연결 진단 로그',
+                sendMore: '다른 파일 보내기',
+                enterCodeLabel: '6자리 전송 번호 입력 또는 링크 붙여넣기',
+                btnConnect: '연결 및 파일 받기',
+                scanQr: 'QR 스캔',
+                saveAll: '전체 파일 저장',
+                receiveAnother: '다른 파일 받기',
+                copyCurrentUrl: 'Chrome / Safari 열기용 링크 복사',
+                inappWarn: '카카오톡·인스타그램 등 인앱 브라우저에서는 다운로드가 막힐 수 있습니다. 우측 상단 메뉴에서 "다른 브라우저로 열기"를 누르거나 링크를 복사해 Chrome/Safari에서 열어주세요.',
+                receiveTip: '<strong>연결 안내:</strong><br>• 송신 화면의 QR 코드를 휴대폰 기본 카메라로 비추면 바로 연결됩니다.<br>• 서로 다른 통신사(5G/LTE)나 방화벽 환경에서도 P2P가 막히면 7초 후 <strong>종단간 암호화(AES-256) NAT 우회 릴레이</strong>로 자동 전환되어 끊김 없이 전송됩니다.',
+                filesSelectedSummary: '{count}개 파일 · {size}',
+                connectingBroker: '시그널링 서버에 연결 중...',
+                waitingReceiver: '상대방의 QR 스캔 또는 번호 입력 대기 중...',
+                receiverJoined: '상대방 접속 확인! 암호화 터널 생성 중...',
+                connectingP2P: '직접 P2P 연결 시도 중...',
+                switchingRelay: '모바일 네트워크 NAT 감지 — 암호화 릴레이로 자동 전환 중...',
+                transferring: '암호화 파일 전송 중...',
+                verifying: 'SHA-256 무결성 검증 중...',
+                allSent: '모든 파일 전송 및 검증 완료 (100%)!',
+                allReceived: '100% 무결성 검증 완료! 저장할 수 있습니다.',
+                connectingSender: '송신 기기 찾는 중...',
+                waitingMeta: '암호화 터널 연결 완료! 파일 정보 수신 중...',
+                invalidCode: '올바른 6자리 숫자 코드 또는 링크를 입력해주세요.',
+                copiedCode: '6자리 번호가 복사되었습니다!',
+                copiedLink: '전송 링크가 복사되었습니다!',
+                shareTitle: 'CodeDrop 파일 전송',
+                shareText: 'CodeDrop에서 파일을 받으세요 (번호: {code})',
+                transportP2P: '⚡ 직접 P2P',
+                transportRelay: '🛡️ 암호화 릴레이',
+                downloadBtn: '저장',
+                shareFileBtn: '공유',
+                savingPct: '저장 중 {pct}%...',
+                savedDownloads: '다운로드 폴더 저장됨 ✓',
+                savedDocs: '저장 완료 ✓',
+                scannerUnsupported: '이 브라우저는 인앱 QR 스캔을 지원하지 않습니다. 기본 카메라 앱으로 스캔하거나 6자리 번호를 입력하세요.',
+                scannerDenied: '카메라 권한이 거부되었습니다. 6자리 번호를 직접 입력해주세요.',
+                noSenderFound: '해당 번호의 송신 세션을 찾지 못했습니다. 송신 화면이 켜져 있는지 확인하세요.',
+                transferInterrupted: '전송 중 연결이 끊겼습니다. 다른 파일 보내기를 누르거나 수신 기기에서 다시 연결하세요.',
+                checksumError: '"{name}" 파일의 SHA-256 검증에 실패하여 안전을 위해 차단되었습니다.'
+            }
+        };
+
+        let currentLang = localStorage.getItem('codedrop_lang') || ((navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : 'en');
+        function t(key, vars = {}) {
+            let s = (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+            for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
+            return s;
+        }
+
+        function applyTranslations() {
+            document.documentElement.lang = currentLang;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                el.innerHTML = t(key);
+            });
+            document.getElementById('inapp-warning-text').innerText = t('inappWarn');
+            document.getElementById('receive-tip-box').innerHTML = t('receiveTip');
+            document.getElementById('btn-lang-toggle').innerText = currentLang === 'ko' ? 'EN' : '한국어';
+            renderFileList();
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ko' ? 'en' : 'ko';
+            localStorage.setItem('codedrop_lang', currentLang);
+            applyTranslations();
+        }
+
+        // =========================================================================
+        // UI State & Helpers
+        // =========================================================================
+        let selectedFiles = [];
+        let previewThumbUrls = [];
+        let createdBlobUrls = [];
+        let transferMode = 'auto';
+        let activeRole = null; // 'send' | 'receive'
+        let senderState = null;
+        let receiverState = null;
+        let wakeLockSentinel = null;
+        let qrScannerStream = null;
+        let qrScannerRaf = 0;
+
+        function showToast(msg, kind = 'info', durationMs = 3200) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'toast' + (kind === 'error' ? ' error' : kind === 'success' ? ' success' : '');
+            el.innerText = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                if (el.parentNode) el.parentNode.removeChild(el);
+            }, durationMs);
+        }
+
+        function formatBytes(bytes, decimals = 2) {
+            if (!bytes || bytes <= 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.min(sizes.length - 1, Math.floor(Math.log(bytes) / Math.log(k)));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(decimals)) + ' ' + sizes[i];
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function delay(ms) {
+            return new Promise(r => setTimeout(r, ms));
+        }
+
+        function appendDiag(role, msg) {
+            const el = document.getElementById(role === 'send' ? 'sender-diag-log' : 'receiver-diag-log');
+            if (!el) return;
+            const ts = new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            el.textContent += `[${ts}] ${msg}\n`;
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function setStepper(role, activeIndex, isError = false) {
+            const prefix = role === 'send' ? 's-step-' : 'r-step-';
+            const names = ['signal', 'connect', 'transfer', 'verify'];
+            names.forEach((n, idx) => {
+                const el = document.getElementById(prefix + n);
+                if (!el) return;
+                el.classList.remove('active', 'done', 'error');
+                if (isError && idx === activeIndex) el.classList.add('error');
+                else if (idx < activeIndex) el.classList.add('done');
+                else if (idx === activeIndex) el.classList.add('active');
+            });
+        }
+
+        function setTransportBadge(role, transport) {
+            const el = document.getElementById(role === 'send' ? 'sender-transport-badge' : 'receiver-transport-badge');
+            if (!el) return;
+            if (!transport) {
+                el.classList.add('hidden');
+                return;
+            }
+            el.classList.remove('hidden', 'p2p');
+            if (transport === 'p2p') {
+                el.classList.add('p2p');
+                el.innerText = t('transportP2P');
+            } else {
+                el.innerText = t('transportRelay');
+            }
+        }
+
+        async function acquireWakeLock() {
+            try {
+                if (window.AndroidDownloader && typeof window.AndroidDownloader.setKeepScreenOn === 'function') {
+                    window.AndroidDownloader.setKeepScreenOn(true);
+                }
+                if ('wakeLock' in navigator && !wakeLockSentinel) {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                }
+            } catch (_) {}
+        }
+
+        async function releaseWakeLock() {
+            try {
+                if (window.AndroidDownloader && typeof window.AndroidDownloader.setKeepScreenOn === 'function') {
+                    window.AndroidDownloader.setKeepScreenOn(false);
+                }
+                if (wakeLockSentinel) {
+                    await wakeLockSentinel.release();
+                    wakeLockSentinel = null;
+                }
+            } catch (_) {}
+        }
+
+        function switchTab(tab) {
+            document.getElementById('tab-send').classList.toggle('active', tab === 'send');
+            document.getElementById('tab-receive').classList.toggle('active', tab === 'receive');
+            document.getElementById('section-send').classList.toggle('hidden', tab !== 'send');
+            document.getElementById('section-receive').classList.toggle('hidden', tab !== 'receive');
+            if (tab !== 'receive') stopQrScanner();
+        }
+
+        function setTransferMode(mode) {
+            transferMode = mode === 'relay' ? 'relay' : 'auto';
+            document.getElementById('mode-auto-btn').classList.toggle('active', transferMode === 'auto');
+            document.getElementById('mode-relay-btn').classList.toggle('active', transferMode === 'relay');
+        }
+
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files || []);
+            addFiles(files);
+            event.target.value = '';
+        }
+
+        const dropzone = document.getElementById('dropzone');
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                addFiles(Array.from(e.dataTransfer.files));
+            }
+        });
+
+        function addFiles(files) {
+            files.forEach(file => {
+                if (!selectedFiles.some(f => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified)) {
+                    selectedFiles.push(file);
+                }
+            });
+            renderFileList();
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            renderFileList();
+        }
+
+        function renderFileList() {
+            const listEl = document.getElementById('file-list');
+            const summaryBar = document.getElementById('file-summary-bar');
+            const summaryText = document.getElementById('file-summary-text');
+            const btnGen = document.getElementById('btn-generate-qr');
+
+            previewThumbUrls.forEach(u => URL.revokeObjectURL(u));
+            previewThumbUrls = [];
+            listEl.innerHTML = '';
+
+            if (selectedFiles.length === 0) {
+                summaryBar.classList.add('hidden');
+                btnGen.disabled = true;
+                return;
+            }
+
+            const totalSize = selectedFiles.reduce((acc, f) => acc + f.size, 0);
+            summaryBar.classList.remove('hidden');
+            summaryText.innerText = t('filesSelectedSummary', { count: selectedFiles.length, size: formatBytes(totalSize) });
+
+            selectedFiles.forEach((file, idx) => {
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                const isImg = (file.type || '').startsWith('image/');
+                let iconHtml = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00f2fe" stroke-width="2"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>`;
+                if (isImg) {
+                    const thumb = URL.createObjectURL(file);
+                    previewThumbUrls.push(thumb);
+                    iconHtml = `<img class="file-thumb" src="${thumb}" alt="">`;
+                }
+
+                item.innerHTML = `
+                    <div class="file-info">
+                        <div class="file-icon">${iconHtml}</div>
+                        <div class="file-details">
+                            <span class="file-name">${escapeHtml(file.name)}</span>
+                            <span class="file-size">${formatBytes(file.size)}</span>
+                        </div>
+                    </div>
+                    <button type="button" class="remove-file-btn" title="Remove">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                `;
+                item.querySelector('.remove-file-btn').addEventListener('click', () => removeFile(idx));
+                listEl.appendChild(item);
+            });
+
+            btnGen.disabled = false;
+        }
+
+        function buildShareUrl(code, brokerIndex, mode) {
+            let base = OFFICIAL_WEB_URL;
+            if ((window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
+                !window.location.hostname.includes('localhost') &&
+                !window.location.hostname.includes('127.0.0.1')) {
+                base = window.location.href.split('#')[0].split('?')[0].replace(/\/$/, '');
+            }
+            const params = new URLSearchParams();
+            params.set('room', code);
+            if (brokerIndex > 0) params.set('b', String(brokerIndex));
+            if (mode === 'relay') params.set('m', 'relay');
+            return `${base}/?${params.toString()}`;
+        }
+
+        function generateSixDigitCode() {
+            const arr = new Uint32Array(1);
+            globalThis.crypto.getRandomValues(arr);
+            return String(100000 + (arr[0] % 900000));
+        }
+
+        async function copyTextSafe(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+                return;
+            }
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+        }
+
+        async function copyShortCode() {
+            if (!senderState) return;
+            await copyTextSafe(senderState.code);
+            showToast(t('copiedCode'), 'success');
+        }
+
+        async function copyShareUrl() {
+            if (!senderState) return;
+            await copyTextSafe(senderState.shareUrl);
+            showToast(t('copiedLink'), 'success');
+        }
+
+        async function copyCurrentUrl() {
+            await copyTextSafe(window.location.href);
+            showToast(t('copiedLink'), 'success');
+        }
+
+        async function shareSessionLink() {
+            if (!senderState) return;
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: t('shareTitle'),
+                        text: t('shareText', { code: senderState.code }),
+                        url: senderState.shareUrl
+                    });
+                    return;
+                } catch (_) {}
+            }
+            await copyShareUrl();
+        }
+
+        // =========================================================================
+        // Secure Wire Framing Helper (E2EE AES-256-GCM or P2 fallback on HTTP LAN)
+        // =========================================================================
+        async function packEnvelope(cryptoCtx, typeByte, payloadBytes) {
+            const inner = new Uint8Array(1 + payloadBytes.byteLength);
+            inner[0] = typeByte;
+            inner.set(payloadBytes, 1);
+            if (cryptoCtx && cryptoCtx.aesKey) {
+                const enc = await cryptoCtx.encryptFrame(inner);
+                const out = new Uint8Array(2 + enc.byteLength);
+                out[0] = 0x45; out[1] = 0x32; // 'E2'
+                out.set(enc, 2);
+                return out;
+            }
+            const out = new Uint8Array(2 + inner.byteLength);
+            out[0] = 0x50; out[1] = 0x32; // 'P2' (fallback only if crypto.subtle unavailable)
+            out.set(inner, 2);
+            return out;
+        }
+
+        async function unpackEnvelope(cryptoCtx, rawBytes) {
+            if (!rawBytes || rawBytes.byteLength < 3) return null;
+            if (rawBytes[0] === 0x45 && rawBytes[1] === 0x32) {
+                const dec = await cryptoCtx.decryptFrame(rawBytes.subarray(2));
+                return { typeByte: dec[0], payload: dec.subarray(1) };
+            }
+            if (rawBytes[0] === 0x50 && rawBytes[1] === 0x32 && !cryptoCtx.aesKey) {
+                return { typeByte: rawBytes[2], payload: rawBytes.subarray(3) };
+            }
+            return null;
+        }
+
+        async function connectBrokerWithFailover(preferredIdx, clientIdPrefix, role) {
+            const order = [];
+            if (preferredIdx >= 0 && preferredIdx < MQTT_BROKERS.length) order.push(preferredIdx);
+            for (let i = 0; i < MQTT_BROKERS.length; i++) {
+                if (!order.includes(i)) order.push(i);
+            }
+
+            let lastErr = null;
+            for (const idx of order) {
+                const url = MQTT_BROKERS[idx];
+                const cid = `${clientIdPrefix}_${randomHex(4)}`;
+                const client = new MqttWssClient(url, cid);
+                try {
+                    appendDiag(role, `Connecting broker[${idx}]: ${url}`);
+                    await client.connect(4500);
+                    appendDiag(role, `Connected broker[${idx}] OK`);
+                    return { client, brokerIndex: idx };
+                } catch (err) {
+                    lastErr = err;
+                    appendDiag(role, `Broker[${idx}] failed: ${err.message}`);
+                    client.close();
+                }
+            }
+            throw lastErr || new Error('All signaling brokers unreachable');
+        }
+
+        // =========================================================================
+        // SENDER ENGINE
+        // =========================================================================
+        async function initializeSenderSession() {
+            if (selectedFiles.length === 0) return;
+            resetSenderInternal(false);
+
+            activeRole = 'send';
+            document.getElementById('send-step-1').classList.add('hidden');
+            document.getElementById('send-step-2').classList.remove('hidden');
+            document.getElementById('sender-progress-box').classList.add('hidden');
+            document.getElementById('sender-progress-fill').style.width = '0%';
+            document.getElementById('sender-transfer-percentage').innerText = '0%';
+            document.getElementById('sender-transfer-bytes').innerText = '0 B / 0 B';
+            document.getElementById('sender-transfer-speed').innerText = '0 KB/s';
+            document.getElementById('btn-force-relay-now').classList.add('hidden');
+            document.getElementById('sender-diag-log').textContent = '';
+            setTransportBadge('send', '');
+            setStepper('send', 0);
+
+            const code = generateSixDigitCode();
+            document.getElementById('display-short-code').innerText = code;
+            document.getElementById('sender-status-text').innerText = t('connectingBroker');
+
+            const state = {
+                code,
+                brokerIndex: 0,
+                shareUrl: '',
+                mqtt: null,
+                s2rTopic: `codedrop/v2/${code}/s2r`,
+                r2sTopic: `codedrop/v2/${code}/r2s`,
+                activeSessionId: '',
+                crypto: new E2EECrypto(),
+                senderPubB64: null,
+                pc: null,
+                dc: null,
+                pendingIce: [],
+                fallbackTimer: null,
+                transport: null, // 'p2p' | 'relay'
+                transferRunning: false,
+                aborted: false,
+                msgQueue: Promise.resolve(),
+                relayAckResolver: null,
+                relayAckWaiters: [],
+                lastAckState: null
+            };
+            senderState = state;
+            await acquireWakeLock();
+
+            try {
+                state.senderPubB64 = await state.crypto.generateKeyPair();
+                const { client, brokerIndex } = await connectBrokerWithFailover(0, 'cd2s', 'send');
+                if (senderState !== state || state.aborted) { client.close(); return; }
+
+                state.mqtt = client;
+                state.brokerIndex = brokerIndex;
+                state.shareUrl = buildShareUrl(code, brokerIndex, transferMode);
+
+                // Render QR code locally via bundled qrcode.min.js
+                const qrContainer = document.getElementById('qrcode');
+                qrContainer.innerHTML = '';
+                new QRCode(qrContainer, {
+                    text: state.shareUrl,
+                    width: 160,
+                    height: 160,
+                    colorDark: '#070b14',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+
+                client.onMessage = (topic, payloadBytes) => {
+                    state.msgQueue = state.msgQueue.then(() => handleSenderMqttMessage(state, payloadBytes)).catch(err => {
+                        appendDiag('send', 'Msg handler err: ' + err.message);
+                    });
+                };
+                client.onDisconnect = () => {
+                    if (!state.aborted) {
+                        appendDiag('send', 'MQTT disconnected; attempting reconnect...');
+                        client.reconnect().catch(() => {});
+                    }
+                };
+
+                await client.subscribe(state.r2sTopic, 1);
+                document.getElementById('sender-status-text').innerText = t('waitingReceiver');
+                appendDiag('send', `Ready on room ${code} (mode=${transferMode})`);
+            } catch (err) {
+                appendDiag('send', 'Init error: ' + err.message);
+                document.getElementById('sender-status-text').innerText = t('transferInterrupted');
+                setStepper('send', 0, true);
+                showToast(err.message, 'error');
+            }
+        }
+
+        function cleanupSenderTransport(state) {
+            if (state.fallbackTimer) { clearTimeout(state.fallbackTimer); state.fallbackTimer = null; }
+            if (state.dc) {
+                try { state.dc.onopen = null; state.dc.onclose = null; state.dc.onmessage = null; state.dc.close(); } catch (_) {}
+                state.dc = null;
+            }
+            if (state.pc) {
+                try { state.pc.onicecandidate = null; state.pc.oniceconnectionstatechange = null; state.pc.onconnectionstatechange = null; state.pc.close(); } catch (_) {}
+                state.pc = null;
+            }
+            state.pendingIce = [];
+        }
+
+        async function sendEncryptedControl(state, obj) {
+            const raw = textEncoder.encode(JSON.stringify(obj));
+            const env = await packEnvelope(state.crypto, 0x01, raw);
+            await state.mqtt.publish(state.s2rTopic, env, 1);
+        }
+
+        async function handleSenderMqttMessage(state, payloadBytes) {
+            if (state.aborted || senderState !== state) return;
+
+            if (payloadBytes[0] === 0x7b) { // '{' JSON handshake
+                const msg = JSON.parse(textDecoder.decode(payloadBytes));
+                if (msg.t === 'hello' && msg.sid) {
+                    if (state.transferRunning && state.activeSessionId === msg.sid) return;
+
+                    cleanupSenderTransport(state);
+                    state.activeSessionId = msg.sid;
+                    state.transport = null;
+                    state.transferRunning = false;
+                    state.lastAckState = null;
+
+                    setStepper('send', 1);
+                    document.getElementById('sender-status-text').innerText = t('receiverJoined');
+                    appendDiag('send', `Receiver HELLO sid=${msg.sid}`);
+
+                    if (msg.pk && state.senderPubB64) {
+                        await state.crypto.deriveSharedKey(msg.pk, `codedrop-v2-${state.code}-${msg.sid}`);
+                        appendDiag('send', 'ECDH + AES-256-GCM key derived');
+                    } else {
+                        state.crypto.aesKey = null;
+                    }
+
+                    const effectiveMode = (msg.mode === 'relay' || transferMode === 'relay') ? 'relay' : 'auto';
+                    await state.mqtt.publish(state.s2rTopic, JSON.stringify({
+                        t: 'hello_ack',
+                        v: PROTOCOL_VERSION,
+                        sid: msg.sid,
+                        pk: state.senderPubB64,
+                        mode: effectiveMode
+                    }), 1);
+
+                    if (effectiveMode === 'relay') {
+                        // Launch asynchronously so msgQueue stays unblocked to receive ACKs!
+                        activateSenderRelay(state, 'Relay mode selected').catch(err => {
+                            appendDiag('send', 'Relay launch err: ' + err.message);
+                        });
+                    } else {
+                        startSenderWebRTC(state, msg.sid).catch(err => {
+                            appendDiag('send', 'WebRTC launch err: ' + err.message);
+                        });
+                    }
+                }
+                return;
+            }
+
+            const env = await unpackEnvelope(state.crypto, payloadBytes);
+            if (!env || env.typeByte !== 0x01) return;
+            const msg = JSON.parse(textDecoder.decode(env.payload));
+            if (msg.sid !== state.activeSessionId) return;
+
+            if (msg.t === 'rtc_answer' && state.pc) {
+                await state.pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                while (state.pendingIce.length) {
+                    const c = state.pendingIce.shift();
+                    await state.pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+                }
+            } else if (msg.t === 'rtc_ice' && msg.candidate && state.pc) {
+                if (state.pc.remoteDescription) {
+                    await state.pc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+                } else {
+                    state.pendingIce.push(msg.candidate);
+                }
+            } else if (msg.t === 'ack') {
+                state.lastAckState = msg;
+                if (state.relayAckResolver) {
+                    const r = state.relayAckResolver;
+                    state.relayAckResolver = null;
+                    r(msg);
+                }
+            } else if (msg.t === 'file_ok') {
+                const waiter = state.relayAckWaiters.shift();
+                if (waiter) waiter.resolve(msg);
+            } else if (msg.t === 'file_err') {
+                const waiter = state.relayAckWaiters.shift();
+                if (waiter) waiter.reject(new Error(msg.reason || 'Receiver verification failed'));
+            }
+        }
+
+        async function startSenderWebRTC(state, sid) {
+            if (typeof RTCPeerConnection === 'undefined') {
+                await activateSenderRelay(state, 'RTCPeerConnection unavailable');
+                return;
+            }
+
+            document.getElementById('sender-status-text').innerText = t('connectingP2P');
+            document.getElementById('btn-force-relay-now').classList.remove('hidden');
+
+            const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS, iceCandidatePoolSize: 4 });
+            state.pc = pc;
+            const dc = pc.createDataChannel('codedrop', { ordered: true });
+            dc.binaryType = 'arraybuffer';
+            dc.bufferedAmountLowThreshold = RTC_LOW_WATER;
+            state.dc = dc;
+
+            state.fallbackTimer = setTimeout(() => {
+                if (!state.aborted && state.activeSessionId === sid && !state.transferRunning && state.transport !== 'relay') {
+                    activateSenderRelay(state, 'P2P 7s timeout (CGNAT/Firewall)');
+                }
+            }, P2P_FALLBACK_TIMEOUT_MS);
+
+            pc.onicecandidate = (evt) => {
+                if (evt.candidate && !state.aborted && state.transport !== 'relay') {
+                    sendEncryptedControl(state, { t: 'rtc_ice', sid, candidate: evt.candidate.toJSON() }).catch(() => {});
+                }
+            };
+
+            pc.oniceconnectionstatechange = () => {
+                appendDiag('send', `ICE state: ${pc.iceConnectionState}`);
+                if ((pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') &&
+                    !state.transferRunning && state.transport !== 'relay' && !state.aborted) {
+                    activateSenderRelay(state, 'ICE failed');
+                }
+            };
+
+            dc.onopen = () => {
+                if (state.aborted || state.transport === 'relay' || state.transferRunning) return;
+                if (state.fallbackTimer) { clearTimeout(state.fallbackTimer); state.fallbackTimer = null; }
+                document.getElementById('btn-force-relay-now').classList.add('hidden');
+                state.transport = 'p2p';
+                setTransportBadge('send', 'p2p');
+                appendDiag('send', 'Direct WebRTC DataChannel OPEN!');
+                runSenderTransfer(state, 'p2p');
+            };
+
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await sendEncryptedControl(state, { t: 'rtc_offer', sid, sdp: offer });
+        }
+
+        function forceSenderRelayNow() {
+            if (senderState && !senderState.transferRunning && senderState.activeSessionId) {
+                activateSenderRelay(senderState, 'Manual user switch');
+            }
+        }
+
+        async function activateSenderRelay(state, reason) {
+            if (state.aborted || state.transport === 'relay' || state.transferRunning) return;
+            cleanupSenderTransport(state);
+            document.getElementById('btn-force-relay-now').classList.add('hidden');
+            state.transport = 'relay';
+            setTransportBadge('send', 'relay');
+            document.getElementById('sender-status-text').innerText = t('switchingRelay');
+            appendDiag('send', `Activating E2EE Relay (${reason})`);
+
+            await sendEncryptedControl(state, { t: 'switch_relay', sid: state.activeSessionId, reason });
+            await runSenderTransfer(state, 'relay');
+        }
+
+        async function waitRtcBufferDrain(dc) {
+            if (dc.bufferedAmount <= RTC_HIGH_WATER) return;
+            await new Promise((resolve, reject) => {
+                let done = false;
+                const finish = (err) => {
+                    if (done) return;
+                    done = true;
+                    dc.removeEventListener('bufferedamountlow', onLow);
+                    clearInterval(poll);
+                    err ? reject(err) : resolve();
+                };
+                const onLow = () => { if (dc.bufferedAmount <= RTC_LOW_WATER) finish(); };
+                const poll = setInterval(() => {
+                    if (dc.readyState !== 'open') finish(new Error('DataChannel closed'));
+                    else if (dc.bufferedAmount <= RTC_LOW_WATER) finish();
+                }, 40);
+                dc.addEventListener('bufferedamountlow', onLow);
+            });
+        }
+
+        async function runSenderTransfer(state, transport) {
+            if (state.transferRunning || state.aborted) return;
+            state.transferRunning = true;
+            setStepper('send', 2);
+            document.getElementById('sender-status-text').innerText = t('transferring');
+            document.getElementById('sender-progress-box').classList.remove('hidden');
+
+            const sid = state.activeSessionId;
+            const filesMeta = selectedFiles.map(f => ({
+                name: f.name,
+                size: f.size,
+                type: f.type || 'application/octet-stream',
+                totalChunks: f.size === 0 ? 0 : Math.ceil(f.size / CHUNK_SIZE)
+            }));
+            const totalBytes = selectedFiles.reduce((acc, f) => acc + f.size, 0);
+            let sentBytesTotal = 0;
+            const startTime = Date.now();
+
+            const updateProgress = () => {
+                const pct = totalBytes ? Math.min(100, Math.round((sentBytesTotal / totalBytes) * 100)) : 100;
+                const elapsed = Math.max(0.05, (Date.now() - startTime) / 1000);
+                document.getElementById('sender-progress-fill').style.width = pct + '%';
+                document.getElementById('sender-transfer-percentage').innerText = pct + '%';
+                document.getElementById('sender-transfer-bytes').innerText = `${formatBytes(sentBytesTotal)} / ${formatBytes(totalBytes)}`;
+                document.getElementById('sender-transfer-speed').innerText = formatBytes(sentBytesTotal / elapsed) + '/s';
+            };
+
+            try {
+                const sendMetaAndData = async (ctrlObj) => {
+                    if (transport === 'p2p' && state.dc && state.dc.readyState === 'open') {
+                        state.dc.send(JSON.stringify(ctrlObj));
+                    } else {
+                        await sendEncryptedControl(state, ctrlObj);
+                    }
+                };
+
+                await sendMetaAndData({ t: 'meta', sid, totalBytes, files: filesMeta });
+
+                for (let fi = 0; fi < selectedFiles.length; fi++) {
+                    const file = selectedFiles[fi];
+                    const totalChunks = filesMeta[fi].totalChunks;
+                    const sha = new StreamingSha256();
+
+                    if (transport === 'p2p') {
+                        for (let ci = 0; ci < totalChunks; ci++) {
+                            if (state.aborted) throw new Error('Session aborted');
+                            const slice = file.slice(ci * CHUNK_SIZE, Math.min(file.size, (ci + 1) * CHUNK_SIZE));
+                            const buf = new Uint8Array(await slice.arrayBuffer());
+                            sha.update(buf);
+                            await waitRtcBufferDrain(state.dc);
+                            const frame = encodeChunkFrame(0x43, 0x44, fi, ci, buf);
+                            state.dc.send(frame);
+                            sentBytesTotal += buf.byteLength;
+                            updateProgress();
+                        }
+                    } else {
+                        // Reliable windowed E2EE MQTT-WSS relay with selective retransmit
+                        let nextToSend = 0;
+                        let ackedContiguous = 0;
+                        const inFlight = new Map(); // chunkIndex -> { env, len, retries, sentAt }
+                        state.lastAckState = null;
+
+                        const waitNextAck = (timeoutMs) => new Promise(resolve => {
+                            const timer = setTimeout(() => {
+                                if (state.relayAckResolver === resolver) state.relayAckResolver = null;
+                                resolve(null);
+                            }, timeoutMs);
+                            const resolver = (ackMsg) => { clearTimeout(timer); resolve(ackMsg); };
+                            state.relayAckResolver = resolver;
+                        });
+
+                        while (ackedContiguous < totalChunks) {
+                            if (state.aborted) throw new Error('Session aborted');
+
+                            // Fill sliding window
+                            while (nextToSend < totalChunks && inFlight.size < RELAY_WINDOW) {
+                                const ci = nextToSend++;
+                                const slice = file.slice(ci * CHUNK_SIZE, Math.min(file.size, (ci + 1) * CHUNK_SIZE));
+                                const buf = new Uint8Array(await slice.arrayBuffer());
+                                sha.update(buf);
+                                const rawChunk = encodeChunkFrame(0x43, 0x44, fi, ci, buf);
+                                const env = await packEnvelope(state.crypto, 0x02, rawChunk);
+                                inFlight.set(ci, { env, len: buf.byteLength, retries: 0, sentAt: Date.now() });
+                                await state.mqtt.publish(state.s2rTopic, env, 1);
+                            }
+
+                            const ack = await waitNextAck(3500);
+                            if (ack && ack.fi === fi) {
+                                ackedContiguous = Math.max(ackedContiguous, ack.ack || 0);
+                                for (const [ci, entry] of inFlight.entries()) {
+                                    if (ci < ackedContiguous) {
+                                        sentBytesTotal += entry.len;
+                                        inFlight.delete(ci);
+                                    }
+                                }
+                                updateProgress();
+
+                                if (Array.isArray(ack.missing)) {
+                                    for (const missIdx of ack.missing) {
+                                        const item = inFlight.get(missIdx);
+                                        if (item) {
+                                            item.retries++;
+                                            if (item.retries > 6) throw new Error('Relay packet loss exceeded retries');
+                                            item.sentAt = Date.now();
+                                            await state.mqtt.publish(state.s2rTopic, item.env, 1);
+                                        }
+                                    }
+                                }
+                            } else {
+                                // Timeout without ACK -> retransmit oldest unacked chunks
+                                const now = Date.now();
+                                for (const [ci, item] of inFlight.entries()) {
+                                    if (now - item.sentAt >= 3000) {
+                                        item.retries++;
+                                        if (item.retries > 6) throw new Error('Receiver stopped responding');
+                                        item.sentAt = now;
+                                        appendDiag('send', `Retransmitting chunk #${ci} (retry ${item.retries})`);
+                                        await state.mqtt.publish(state.s2rTopic, item.env, 1);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    const fileHash = sha.hex();
+                    const fileOkPromise = new Promise((resolve, reject) => {
+                        const timer = setTimeout(() => reject(new Error('Verification ACK timeout')), 15000);
+                        state.relayAckWaiters.push({
+                            resolve: (m) => { clearTimeout(timer); resolve(m); },
+                            reject: (e) => { clearTimeout(timer); reject(e); }
+                        });
+                    });
+                    await sendMetaAndData({ t: 'file_end', sid, fi, sha256: fileHash, size: file.size });
+                    await fileOkPromise;
+                    appendDiag('send', `File[${fi}] verified OK (${file.name})`);
+                }
+
+                setStepper('send', 3);
+                document.getElementById('sender-status-text').innerText = t('verifying');
+                await sendMetaAndData({ t: 'transfer_done', sid });
+                setStepper('send', 4);
+                document.getElementById('sender-status-text').innerText = t('allSent');
+                showToast(t('allSent'), 'success');
+                await releaseWakeLock();
+            } catch (err) {
+                appendDiag('send', 'Transfer error: ' + err.message);
+                setStepper('send', 2, true);
+                document.getElementById('sender-status-text').innerText = t('transferInterrupted');
+                showToast(err.message, 'error');
+            } finally {
+                state.transferRunning = false;
+            }
+        }
+
+        function resetSenderInternal(releaseLock = true) {
+            if (senderState) {
+                senderState.aborted = true;
+                cleanupSenderTransport(senderState);
+                if (senderState.mqtt) senderState.mqtt.close();
+                senderState = null;
+            }
+            if (releaseLock) releaseWakeLock();
+        }
+
+        function resetSendSession() {
+            resetSenderInternal(true);
+            selectedFiles = [];
+            renderFileList();
+            document.getElementById('send-step-2').classList.add('hidden');
+            document.getElementById('send-step-1').classList.remove('hidden');
+            document.getElementById('sender-progress-box').classList.add('hidden');
+            document.getElementById('sender-progress-fill').style.width = '0%';
+            document.getElementById('sender-transfer-percentage').innerText = '0%';
+            document.getElementById('sender-transfer-bytes').innerText = '0 B / 0 B';
+            document.getElementById('sender-transfer-speed').innerText = '0 KB/s';
+            document.getElementById('btn-force-relay-now').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // RECEIVER ENGINE
+        // =========================================================================
+        function connectByCodeInput() {
+            const raw = document.getElementById('input-room-code').value.trim();
+            const info = extractRoomInfo(raw);
+            if (!info.code) {
+                showToast(t('invalidCode'), 'error');
+                return;
+            }
+            connectToSender(info);
+        }
+
+        async function connectToSender(rawInput) {
+            const info = typeof rawInput === 'string' ? extractRoomInfo(rawInput) : rawInput;
+            if (!info || !info.code) {
+                showToast(t('invalidCode'), 'error');
+                return;
+            }
+
+            stopQrScanner();
+            resetReceiverInternal(false);
+            activeRole = 'receive';
+
+            document.getElementById('receive-scanner-box').classList.add('hidden');
+            document.getElementById('receive-status-box').classList.remove('hidden');
+            document.getElementById('receiver-progress-box').classList.add('hidden');
+            document.getElementById('receiver-progress-fill').style.width = '0%';
+            document.getElementById('received-files-container').innerHTML = '';
+            document.getElementById('btn-save-all').classList.add('hidden');
+            document.getElementById('receiver-diag-log').textContent = '';
+            setTransportBadge('receive', '');
+            setStepper('receive', 0);
+            document.getElementById('receiver-status-text').innerText = t('connectingSender');
+
+            const state = {
+                code: info.code,
+                sid: randomHex(6),
+                preferredBroker: info.brokerIndex || 0,
+                explicitBroker: info.brokerIndex > 0,
+                forcedMode: info.mode || '',
+                mqtt: null,
+                s2rTopic: `codedrop/v2/${info.code}/s2r`,
+                r2sTopic: `codedrop/v2/${info.code}/r2s`,
+                crypto: new E2EECrypto(),
+                recvPubB64: null,
+                pc: null,
+                dc: null,
+                pendingIce: [],
+                transport: null,
+                aborted: false,
+                helloAcked: false,
+                msgQueue: Promise.resolve(),
+                filesMeta: [],
+                fileStates: [],
+                totalBytes: 0,
+                receivedBytesTotal: 0,
+                startTime: 0,
+                ackTimer: null,
+                unackedCount: 0,
+                activeRelayFileIndex: 0
+            };
+            receiverState = state;
+            await acquireWakeLock();
+
+            try {
+                state.recvPubB64 = await state.crypto.generateKeyPair();
+                const brokerIndices = state.explicitBroker
+                    ? [state.preferredBroker]
+                    : [0, 1, 2];
+
+                let connected = false;
+                for (const idx of brokerIndices) {
+                    if (state.aborted || receiverState !== state) return;
+                    const client = new MqttWssClient(MQTT_BROKERS[idx], `cd2r_${randomHex(4)}`);
+                    try {
+                        appendDiag('receive', `Probing broker[${idx}] ${MQTT_BROKERS[idx]}`);
+                        await client.connect(4500);
+                        state.mqtt = client;
+
+                        client.onMessage = (topic, payloadBytes) => {
+                            state.msgQueue = state.msgQueue.then(() => handleReceiverMqttMessage(state, payloadBytes)).catch(err => {
+                                appendDiag('receive', 'Msg err: ' + err.message);
+                            });
+                        };
+                        client.onDisconnect = () => {
+                            if (!state.aborted) {
+                                appendDiag('receive', 'MQTT disconnected; reconnecting...');
+                                client.reconnect().catch(() => {});
+                            }
+                        };
+
+                        await client.subscribe(state.s2rTopic, 1);
+
+                        const helloAckPromise = new Promise(resolve => {
+                            state._onHelloAck = resolve;
+                        });
+                        await client.publish(state.r2sTopic, JSON.stringify({
+                            t: 'hello',
+                            v: PROTOCOL_VERSION,
+                            sid: state.sid,
+                            pk: state.recvPubB64,
+                            mode: state.forcedMode || 'auto'
+                        }), 1);
+
+                        const acked = await Promise.race([
+                            helloAckPromise.then(() => true),
+                            delay(BROKER_PROBE_TIMEOUT_MS).then(() => false)
+                        ]);
+
+                        if (acked) {
+                            connected = true;
+                            appendDiag('receive', `Matched sender on broker[${idx}]`);
+                            break;
+                        }
+                        appendDiag('receive', `No sender response on broker[${idx}]`);
+                        client.close();
+                        state.mqtt = null;
+                    } catch (e) {
+                        appendDiag('receive', `Broker[${idx}] err: ${e.message}`);
+                        client.close();
+                        state.mqtt = null;
+                    }
+                }
+
+                if (!connected) {
+                    setStepper('receive', 0, true);
+                    document.getElementById('receiver-status-text').innerText = t('noSenderFound');
+                    showToast(t('noSenderFound'), 'error', 4500);
+                }
+            } catch (err) {
+                appendDiag('receive', 'Receiver init err: ' + err.message);
+                setStepper('receive', 0, true);
+                document.getElementById('receiver-status-text').innerText = t('transferInterrupted');
+                showToast(err.message, 'error');
+            }
+        }
+
+        async function sendReceiverEncryptedControl(state, obj) {
+            const raw = textEncoder.encode(JSON.stringify(obj));
+            const env = await packEnvelope(state.crypto, 0x01, raw);
+            await state.mqtt.publish(state.r2sTopic, env, 1);
+        }
+
+        async function handleReceiverMqttMessage(state, payloadBytes) {
+            if (state.aborted || receiverState !== state) return;
+
+            if (payloadBytes[0] === 0x7b) {
+                const msg = JSON.parse(textDecoder.decode(payloadBytes));
+                if (msg.t === 'hello_ack' && msg.sid === state.sid) {
+                    state.helloAcked = true;
+                    if (msg.pk && state.recvPubB64) {
+                        await state.crypto.deriveSharedKey(msg.pk, `codedrop-v2-${state.code}-${state.sid}`);
+                        appendDiag('receive', 'ECDH + AES-256-GCM key derived');
+                    } else {
+                        state.crypto.aesKey = null;
+                    }
+                    setStepper('receive', 1);
+                    document.getElementById('receiver-status-text').innerText = t('waitingMeta');
+                    if (msg.mode === 'relay') {
+                        state.transport = 'relay';
+                        setTransportBadge('receive', 'relay');
+                    }
+                    if (state._onHelloAck) {
+                        state._onHelloAck();
+                        state._onHelloAck = null;
+                    }
+                }
+                return;
+            }
+
+            const env = await unpackEnvelope(state.crypto, payloadBytes);
+            if (!env) return;
+
+            if (env.typeByte === 0x02) {
+                const frame = decodeChunkFrame(env.payload);
+                if (frame) await handleIncomingChunk(state, frame, true);
+                return;
+            }
+
+            if (env.typeByte === 0x01) {
+                const msg = JSON.parse(textDecoder.decode(env.payload));
+                if (msg.sid !== state.sid) return;
+                await handleReceiverControlMessage(state, msg);
+            }
+        }
+
+        async function handleReceiverControlMessage(state, msg) {
+            if (msg.t === 'rtc_offer') {
+                if (typeof RTCPeerConnection === 'undefined') return;
+                const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS, iceCandidatePoolSize: 4 });
+                state.pc = pc;
+
+                pc.ondatachannel = (evt) => {
+                    const dc = evt.channel;
+                    dc.binaryType = 'arraybuffer';
+                    state.dc = dc;
+                    dc.onopen = () => {
+                        if (state.aborted || state.transport === 'relay') return;
+                        state.transport = 'p2p';
+                        setTransportBadge('receive', 'p2p');
+                        appendDiag('receive', 'Direct WebRTC DataChannel OPEN!');
+                    };
+                    dc.onmessage = (mEvt) => {
+                        state.msgQueue = state.msgQueue.then(async () => {
+                            if (typeof mEvt.data === 'string') {
+                                const ctrl = JSON.parse(mEvt.data);
+                                await handleReceiverControlMessage(state, ctrl);
+                            } else {
+                                const bytes = new Uint8Array(mEvt.data);
+                                const frame = decodeChunkFrame(bytes);
+                                if (frame) await handleIncomingChunk(state, frame, false);
+                            }
+                        }).catch(err => appendDiag('receive', 'DC msg err: ' + err.message));
+                    };
+                };
+
+                pc.onicecandidate = (evt) => {
+                    if (evt.candidate && !state.aborted && state.transport !== 'relay') {
+                        sendReceiverEncryptedControl(state, { t: 'rtc_ice', sid: state.sid, candidate: evt.candidate.toJSON() }).catch(() => {});
+                    }
+                };
+
+                await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                while (state.pendingIce.length) {
+                    const c = state.pendingIce.shift();
+                    await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+                }
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                await sendReceiverEncryptedControl(state, { t: 'rtc_answer', sid: state.sid, sdp: answer });
+            } else if (msg.t === 'rtc_ice' && msg.candidate && state.pc) {
+                if (state.pc.remoteDescription) {
+                    await state.pc.addIceCandidate(new RTCIceCandidate(msg.candidate)).catch(() => {});
+                } else {
+                    state.pendingIce.push(msg.candidate);
+                }
+            } else if (msg.t === 'switch_relay') {
+                if (state.pc) { try { state.pc.close(); } catch (_) {} state.pc = null; }
+                state.transport = 'relay';
+                setTransportBadge('receive', 'relay');
+                appendDiag('receive', `Switched to E2EE Relay (${msg.reason || 'NAT'})`);
+            } else if (msg.t === 'meta') {
+                state.filesMeta = msg.files || [];
+                state.totalBytes = msg.totalBytes || state.filesMeta.reduce((a, f) => a + f.size, 0);
+                state.receivedBytesTotal = 0;
+                state.startTime = Date.now();
+                state.fileStates = state.filesMeta.map(f => ({
+                    chunks: new Array(f.totalChunks || 0),
+                    contiguous: 0,
+                    highestSeen: -1,
+                    sha: new StreamingSha256(),
+                    verified: false
+                }));
+                setStepper('receive', 2);
+                document.getElementById('receiver-status-text').innerText = t('transferring');
+                document.getElementById('receiver-progress-box').classList.remove('hidden');
+                appendDiag('receive', `Receiving ${state.filesMeta.length} file(s), ${formatBytes(state.totalBytes)}`);
+            } else if (msg.t === 'file_end') {
+                await verifySingleReceivedFile(state, msg.fi, msg.sha256);
+            } else if (msg.t === 'transfer_done') {
+                setStepper('receive', 4);
+                document.getElementById('receiver-status-text').innerText = t('allReceived');
+                renderReceivedDownloads(state.filesMeta, state.fileStates);
+                showToast(t('allReceived'), 'success');
+                await releaseWakeLock();
+            }
+        }
+
+        function sendRelayAckNow(state, fi) {
+            if (state.ackTimer) { clearTimeout(state.ackTimer); state.ackTimer = null; }
+            state.unackedCount = 0;
+            const fs = state.fileStates[fi];
+            if (!fs) return;
+            const missing = [];
+            for (let i = fs.contiguous; i <= fs.highestSeen; i++) {
+                if (!fs.chunks[i]) missing.push(i);
+            }
+            sendReceiverEncryptedControl(state, {
+                t: 'ack',
+                sid: state.sid,
+                fi,
+                ack: fs.contiguous,
+                missing
+            }).catch(() => {});
+        }
+
+        async function handleIncomingChunk(state, frame, isRelay) {
+            const { fileIndex, chunkIndex, payload } = frame;
+            const fs = state.fileStates[fileIndex];
+            if (!fs) return;
+
+            if (!fs.chunks[chunkIndex]) {
+                fs.chunks[chunkIndex] = new Uint8Array(payload);
+                state.receivedBytesTotal += payload.byteLength;
+            }
+            if (chunkIndex > fs.highestSeen) fs.highestSeen = chunkIndex;
+            while (fs.contiguous < fs.chunks.length && fs.chunks[fs.contiguous]) {
+                fs.sha.update(fs.chunks[fs.contiguous]);
+                fs.contiguous++;
+            }
+
+            const pct = state.totalBytes ? Math.min(100, Math.round((state.receivedBytesTotal / state.totalBytes) * 100)) : 100;
+            const elapsed = Math.max(0.05, (Date.now() - state.startTime) / 1000);
+            document.getElementById('receiver-progress-fill').style.width = pct + '%';
+            document.getElementById('receiver-transfer-percentage').innerText = pct + '%';
+            document.getElementById('receiver-transfer-bytes').innerText = `${formatBytes(state.receivedBytesTotal)} / ${formatBytes(state.totalBytes)}`;
+            document.getElementById('receiver-transfer-speed').innerText = formatBytes(state.receivedBytesTotal / elapsed) + '/s';
+
+            if (isRelay) {
+                state.activeRelayFileIndex = fileIndex;
+                state.unackedCount++;
+                if (state.unackedCount >= RELAY_WINDOW || fs.contiguous === fs.chunks.length) {
+                    sendRelayAckNow(state, fileIndex);
+                } else {
+                    if (state.ackTimer) clearTimeout(state.ackTimer);
+                    state.ackTimer = setTimeout(() => sendRelayAckNow(state, fileIndex), 350);
+                }
+            }
+        }
+
+        async function verifySingleReceivedFile(state, fi, expectedSha) {
+            const meta = state.filesMeta[fi];
+            const fs = state.fileStates[fi];
+            if (!meta || !fs) return;
+
+            setStepper('receive', 3);
+            document.getElementById('receiver-status-text').innerText = t('verifying');
+
+            if (fs.contiguous !== (meta.totalChunks || 0)) {
+                const reason = `Missing chunks (${fs.contiguous}/${meta.totalChunks})`;
+                await sendReceiverEncryptedControl(state, { t: 'file_err', sid: state.sid, fi, reason });
+                setStepper('receive', 3, true);
+                showToast(reason, 'error');
+                return;
+            }
+
+            const actualSha = fs.sha.hex();
+            if (expectedSha && actualSha !== expectedSha) {
+                const msg = t('checksumError', { name: meta.name });
+                await sendReceiverEncryptedControl(state, { t: 'file_err', sid: state.sid, fi, reason: 'SHA-256 mismatch' });
+                setStepper('receive', 3, true);
+                document.getElementById('receiver-status-text').innerText = msg;
+                showToast(msg, 'error', 5000);
+                return;
+            }
+
+            fs.verified = true;
+            await sendReceiverEncryptedControl(state, { t: 'file_ok', sid: state.sid, fi });
+            appendDiag('receive', `File[${fi}] SHA-256 OK (${actualSha.slice(0, 12)}...)`);
+        }
+
+        let currentReceivedFiles = []; // [{ meta, chunks, blob, url }]
+
+        function renderReceivedDownloads(filesMeta, fileStates) {
+            createdBlobUrls.forEach(u => URL.revokeObjectURL(u));
+            createdBlobUrls = [];
+            currentReceivedFiles = [];
+
+            const container = document.getElementById('received-files-container');
+            container.innerHTML = '';
+
+            filesMeta.forEach((meta, idx) => {
+                const chunks = fileStates[idx].chunks;
+                const blob = new Blob(chunks, { type: meta.type || 'application/octet-stream' });
+                const url = URL.createObjectURL(blob);
+                createdBlobUrls.push(url);
+                currentReceivedFiles.push({ meta, chunks, blob, url });
+
+                const isImg = (meta.type || '').startsWith('image/');
+                const iconHtml = isImg
+                    ? `<img class="file-thumb" src="${url}" alt="">`
+                    : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>`;
+
+                const item = document.createElement('div');
+                item.className = 'file-item';
+                item.style.background = 'rgba(16, 185, 129, 0.1)';
+                item.style.borderColor = 'rgba(16, 185, 129, 0.35)';
+
+                const canShareFile = (() => {
+                    try {
+                        return !!(navigator.canShare && navigator.canShare({ files: [new File([blob], meta.name, { type: meta.type || 'application/octet-stream' })] }));
+                    } catch (_) { return false; }
+                })();
+
+                item.innerHTML = `
+                    <div class="file-info">
+                        <div class="file-icon" style="background:rgba(16,185,129,0.2);">${iconHtml}</div>
+                        <div class="file-details">
+                            <span class="file-name">${escapeHtml(meta.name)}</span>
+                            <span class="file-size">${formatBytes(meta.size)} · SHA-256 ✓</span>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-shrink:0;">
+                        ${canShareFile ? `<button type="button" class="btn-share-file">${escapeHtml(t('shareFileBtn'))}</button>` : ''}
+                        <a href="${url}" download="${escapeHtml(meta.name)}" class="btn-download">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+                            <span>${escapeHtml(t('downloadBtn'))}</span>
+                        </a>
+                    </div>
+                `;
+
+                const dlBtn = item.querySelector('.btn-download');
+                dlBtn.addEventListener('click', (e) => triggerFileSave(e, idx, dlBtn));
+
+                const shBtn = item.querySelector('.btn-share-file');
+                if (shBtn) {
+                    shBtn.addEventListener('click', async () => {
+                        try {
+                            const f = new File([blob], meta.name, { type: meta.type || 'application/octet-stream' });
+                            await navigator.share({ files: [f], title: meta.name });
+                        } catch (_) {}
+                    });
+                }
+
+                container.appendChild(item);
+            });
+
+            if (currentReceivedFiles.length > 1) {
+                document.getElementById('btn-save-all').classList.remove('hidden');
+            }
+        }
+
+        async function triggerFileSave(event, idx, btnEl) {
+            const entry = currentReceivedFiles[idx];
+            if (!entry) return true;
+            const { meta, chunks, url } = entry;
+            const span = btnEl ? btnEl.querySelector('span') : null;
+            const origLabel = span ? span.innerText : t('downloadBtn');
+
+            if (window.AndroidDownloader) {
+                if (event) event.preventDefault();
+                if (span) span.innerText = t('savingPct', { pct: 0 });
+                try {
+                    if (!window.AndroidDownloader.beginFile(meta.name, meta.type || 'application/octet-stream', meta.size)) {
+                        throw new Error('Could not initialize destination file.');
+                    }
+                    const BATCH_BYTES = 128 * 1024;
+                    let batch = [];
+                    let batchLen = 0;
+                    let saved = 0;
+                    for (let c = 0; c < chunks.length; c++) {
+                        const part = chunks[c] instanceof Uint8Array ? chunks[c] : new Uint8Array(chunks[c]);
+                        batch.push(part);
+                        batchLen += part.byteLength;
+                        if (batchLen >= BATCH_BYTES || c === chunks.length - 1) {
+                            const merged = concatBytes(batch);
+                            if (!window.AndroidDownloader.writeChunk(bytesToBase64(merged))) {
+                                throw new Error('Storage write failed.');
+                            }
+                            saved += batchLen;
+                            batch = [];
+                            batchLen = 0;
+                            const pct = meta.size ? Math.min(100, Math.round((saved / meta.size) * 100)) : 100;
+                            if (span) span.innerText = t('savingPct', { pct });
+                            await delay(0);
+                        }
+                    }
+                    if (!window.AndroidDownloader.finishFile()) {
+                        throw new Error('File save verification mismatch.');
+                    }
+                    if (span) span.innerText = t('savedDownloads');
+                    showToast(`${meta.name} — ${t('savedDownloads')}`, 'success');
+                    setTimeout(() => { if (span) span.innerText = origLabel; }, 3500);
+                    return false;
+                } catch (err) {
+                    showToast(err.message, 'error');
+                    if (span) span.innerText = origLabel;
+                    return false;
+                }
+            }
+
+            const cap = window.Capacitor;
+            if (cap && cap.Plugins && cap.Plugins.Filesystem) {
+                if (event) event.preventDefault();
+                try {
+                    const merged = concatBytes(chunks.map(c => c instanceof Uint8Array ? c : new Uint8Array(c)));
+                    await cap.Plugins.Filesystem.writeFile({
+                        path: meta.name,
+                        data: bytesToBase64(merged),
+                        directory: 'DOCUMENTS',
+                        recursive: true
+                    });
+                    if (span) span.innerText = t('savedDocs');
+                    showToast(`${meta.name} — ${t('savedDocs')}`, 'success');
+                    setTimeout(() => { if (span) span.innerText = origLabel; }, 3500);
+                    return false;
+                } catch (err) {
+                    showToast(err.message || String(err), 'error');
+                    return false;
+                }
+            }
+
+            if (event) return true; // Let native <a download> proceed when user clicked directly
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = meta.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            return false;
+        }
+
+        async function saveAllReceivedFiles() {
+            const buttons = document.querySelectorAll('#received-files-container .btn-download');
+            for (let i = 0; i < currentReceivedFiles.length; i++) {
+                await triggerFileSave(null, i, buttons[i]);
+                await delay(350);
+            }
+        }
+
+        function resetReceiverInternal(releaseLock = true) {
+            if (receiverState) {
+                receiverState.aborted = true;
+                if (receiverState.ackTimer) clearTimeout(receiverState.ackTimer);
+                if (receiverState.pc) { try { receiverState.pc.close(); } catch (_) {} }
+                if (receiverState.mqtt) receiverState.mqtt.close();
+                receiverState = null;
+            }
+            if (releaseLock) releaseWakeLock();
+        }
+
+        function resetReceiveSession() {
+            resetReceiverInternal(true);
+            currentReceivedFiles = [];
+            createdBlobUrls.forEach(u => URL.revokeObjectURL(u));
+            createdBlobUrls = [];
+            document.getElementById('receive-status-box').classList.add('hidden');
+            document.getElementById('receive-scanner-box').classList.remove('hidden');
+            document.getElementById('received-files-container').innerHTML = '';
+            document.getElementById('btn-save-all').classList.add('hidden');
+            document.getElementById('receiver-progress-box').classList.add('hidden');
+            document.getElementById('receiver-progress-fill').style.width = '0%';
+        }
+
+        // =========================================================================
+        // Camera QR Scanner (BarcodeDetector)
+        // =========================================================================
+        async function toggleQrScanner() {
+            const box = document.getElementById('qr-camera-box');
+            if (!box.classList.contains('hidden')) {
+                stopQrScanner();
+                return;
+            }
+            if (!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast(t('scannerUnsupported'), 'info', 4500);
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+                qrScannerStream = stream;
+                const video = document.getElementById('qr-video');
+                video.srcObject = stream;
+                await video.play();
+                box.classList.remove('hidden');
+
+                const detector = new BarcodeDetector({ formats: ['qr_code'] });
+                const tick = async () => {
+                    if (!qrScannerStream) return;
+                    try {
+                        const codes = await detector.detect(video);
+                        for (const c of codes) {
+                            const info = extractRoomInfo(c.rawValue || '');
+                            if (info.code) {
+                                stopQrScanner();
+                                document.getElementById('input-room-code').value = info.code;
+                                connectToSender(info);
+                                return;
+                            }
+                        }
+                    } catch (_) {}
+                    qrScannerRaf = requestAnimationFrame(tick);
+                };
+                qrScannerRaf = requestAnimationFrame(tick);
+            } catch (err) {
+                stopQrScanner();
+                showToast(t('scannerDenied'), 'error');
+            }
+        }
+
+        function stopQrScanner() {
+            if (qrScannerRaf) { cancelAnimationFrame(qrScannerRaf); qrScannerRaf = 0; }
+            if (qrScannerStream) {
+                qrScannerStream.getTracks().forEach(tr => tr.stop());
+                qrScannerStream = null;
+            }
+            const box = document.getElementById('qr-camera-box');
+            if (box) box.classList.add('hidden');
+        }
+
+        // =========================================================================
+        // Boot & Deep-Link Auto-Connect
+        // =========================================================================
+        function checkAutoConnect() {
+            const info = extractRoomInfo(window.location.href);
+            if (info.code) {
+                switchTab('receive');
+                document.getElementById('input-room-code').value = info.code;
+                connectToSender(info);
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTranslations();
+
+            if (window.Capacitor) {
+                const adSlot = document.getElementById('ad-slot');
+                if (adSlot) adSlot.innerHTML = '';
+                if (window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+                    window.Capacitor.Plugins.App.addListener('appUrlOpen', (data) => {
+                        if (data && data.url) {
+                            const info = extractRoomInfo(data.url);
+                            if (info.code) {
+                                switchTab('receive');
+                                connectToSender(info);
+                            }
+                        }
+                    });
+                }
+            } else if (/KAKAOTALK|Line|Instagram|FBAN|FBAV|NAVER|DaumApps/i.test(navigator.userAgent || '')) {
+                document.getElementById('inapp-warning').classList.remove('hidden');
+            }
+
+            if (!window.isSecureContext && !(window.crypto && window.crypto.subtle)) {
+                document.getElementById('p2p-status-indicator').innerText = 'Standard Mode';
+            }
+
+            checkAutoConnect();
+        });
+
+        window.addEventListener('hashchange', checkAutoConnect);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (senderState && senderState.mqtt && !senderState.aborted) {
+                    senderState.mqtt.reconnect().catch(() => {});
+                }
+                if (receiverState && receiverState.mqtt && !receiverState.aborted) {
+                    receiverState.mqtt.reconnect().catch(() => {});
+                }
+            }
+        });
+    </script>
+</body>
+</html>
